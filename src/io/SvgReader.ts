@@ -37,9 +37,14 @@ const DEFAULT_HEIGHT = 600;
  */
 export class SvgReader {
   private readonly parser = new XmlParser();
-  private readonly factory = new ShapeFactory();
+  private readonly factory: ShapeFactory;
 
-  public constructor(private readonly fileSystem: TextFileSystem) {}
+  public constructor(
+    private readonly fileSystem: TextFileSystem,
+    factory: ShapeFactory = new ShapeFactory(),
+  ) {
+    this.factory = factory;
+  }
 
   /** @throws CliError `cannot read file: <path>` / `invalid SVG: <path>` */
   public read(path: string): ReadResult {
@@ -101,17 +106,14 @@ export class SvgReader {
     context: ReadContext,
   ): void {
     const local = SvgReader.localName(element.name);
-    if (!this.factory.supportsSvgElement(local)) {
+    const dataKind = element.getAttribute("data-kind");
+    const provider = this.factory.resolveSvgProvider(local, dataKind);
+    if (provider === undefined) {
       return;
     }
     const id = this.assignId(element, local, context);
     const attributes: AttributeLookup = (name) => element.getAttribute(name);
-    const shape = this.factory.createFromSvgElement(
-      local,
-      id,
-      attributes,
-      element.text,
-    );
+    const shape = provider.createFromSvg(id, attributes, element.text);
     this.applyPresentation(shape, attributes);
     document.attachShape(shape, parent);
 
@@ -119,6 +121,9 @@ export class SvgReader {
       for (const child of element.children) {
         this.importElement(child, document, shape, context);
       }
+    }
+    if (provider.validateAfterImport !== undefined) {
+      provider.validateAfterImport(shape, document);
     }
   }
 

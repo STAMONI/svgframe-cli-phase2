@@ -1,15 +1,12 @@
 import { CliError } from "../../errors/CliError";
 import { formatNumber, parseNumber } from "../../model/NumberCodec";
+import { AttributeHandlerRegistry } from "../../plugin/AttributeHandlerRegistry";
 import type { Command, CommandResult } from "../Command";
 import type { EditorSession } from "../EditorSession";
 
 /**
- * `set <id> <attr> <value>` — sets one whitelisted attribute.
- *
- * The whitelist lives on the shape itself (`setAttribute` / `attributeValue`),
- * so this command stays type agnostic: `fill`, `stroke`, `stroke-width` and the
- * geometry attributes of the concrete type are accepted, everything else is
- * rejected with `unknown attribute: <attr>`.
+ * `set <id> <attr> <value>` — sets an attribute via AttributeHandler or the
+ * Phase 1 default whitelist.
  */
 export class SetCommand implements Command {
   public readonly name = "set";
@@ -17,6 +14,10 @@ export class SetCommand implements Command {
   public readonly description = "set one whitelisted attribute of a shape";
   public readonly category = "edit" as const;
   public readonly requiresDocument = true;
+
+  public constructor(
+    private readonly attributeHandlers: AttributeHandlerRegistry = new AttributeHandlerRegistry(),
+  ) {}
 
   public run(
     args: readonly string[],
@@ -30,9 +31,21 @@ export class SetCommand implements Command {
     const rawValue = args[2];
     const document = session.document;
     const shape = document.requireShape(id);
-    // Throws `unknown attribute` before anything is mutated.
-    const previousValue = shape.attributeValue(attribute);
-    shape.setAttribute(attribute, rawValue);
+
+    const handled = this.attributeHandlers.tryApply(
+      shape,
+      attribute,
+      rawValue,
+      document,
+    );
+    let previousValue: string | null;
+    if (handled !== null) {
+      previousValue = handled.previousValue;
+    } else {
+      // Throws `unknown attribute` before anything is mutated.
+      previousValue = shape.attributeValue(attribute);
+      shape.setAttribute(attribute, rawValue);
+    }
     const label = `${shape.type}#${shape.id}`;
     return {
       lines: [

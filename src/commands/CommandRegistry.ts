@@ -33,6 +33,10 @@ export class CommandRegistry {
     return command;
   }
 
+  public has(name: string): boolean {
+    return this.commandsByName.has(name);
+  }
+
   public all(): readonly Command[] {
     return [...this.commandsByName.values()];
   }

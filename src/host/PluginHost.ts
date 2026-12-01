@@ -1,0 +1,202 @@
+import type { Command } from "../commands/Command";
+import type { CommandRegistry } from "../commands/CommandRegistry";
+import type { EditorSession } from "../commands/EditorSession";
+import type { ShapeFactory } from "../model/ShapeFactory";
+import type { AttributeHandlerRegistry } from "../plugin/AttributeHandlerRegistry";
+import type {
+  AttributeHandler,
+  DocumentEventListener,
+  Plugin,
+  PluginContext,
+  PluginContributes,
+  ShapeProvider,
+  TreeDecorator,
+} from "../plugin/extensions";
+import type { TreeDecoratorRegistry } from "../plugin/TreeDecoratorRegistry";
+
+export class DuplicateRegistrationError extends Error {
+  public constructor(
+    public readonly category: string,
+    public readonly itemName: string,
+  ) {
+    super(`duplicate registration: ${category}/${itemName}`);
+    this.name = "DuplicateRegistrationError";
+  }
+}
+
+export class ManifestMismatchError extends Error {
+  public constructor(pluginName: string, declared: string, registered: string) {
+    super(
+      `plugin manifest mismatch: ${pluginName} (declared: ${declared}, registered: ${registered})`,
+    );
+    this.name = "ManifestMismatchError";
+  }
+}
+
+export interface LoadPluginResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+interface StagedRegistrations {
+  shapes: ShapeProvider[];
+  commands: Command[];
+  decorators: TreeDecorator[];
+  attributes: AttributeHandler[];
+  listeners: DocumentEventListener[];
+}
+
+/**
+ * Shared registration, manifest validation, duplicate detection, and rollback
+ * pipeline used by both Mode A (code assembly) and Mode B (config assembly).
+ */
+export class PluginHost {
+  public constructor(
+    private readonly shapeFactory: ShapeFactory,
+    private readonly commandRegistry: CommandRegistry,
+    private readonly treeDecorators: TreeDecoratorRegistry,
+    private readonly attributeHandlers: AttributeHandlerRegistry,
+    private readonly session: EditorSession,
+    private readonly errorWriter: (msg: string) => void = (msg) =>
+      console.error(msg),
+  ) {}
+
+  public loadPlugin(
+    plugin: Plugin,
+    options?: Record<string, unknown>,
+    manifestOverride?: PluginContributes,
+  ): LoadPluginResult {
+    const staged: StagedRegistrations = {
+      shapes: [],
+      commands: [],
+      decorators: [],
+      attributes: [],
+      listeners: [],
+    };
+
+    const ctx: PluginContext = {
+      registerShape: (provider: ShapeProvider) => {
+        if (!provider || typeof provider.type !== "string" || !provider.type.trim()) {
+          throw new Error("invalid ShapeProvider: missing type");
+        }
+        if (
+          this.shapeFactory.has(provider.type) ||
+          staged.shapes.some((s) => s.type === provider.type)
+        ) {
+          throw new DuplicateRegistrationError("shapes", provider.type);
+        }
+        staged.shapes.push(provider);
+      },
+      registerCommand: (command: Command) => {
+        if (!command || typeof command.name !== "string" || !command.name.trim()) {
+          throw new Error("invalid Command: missing name");
+        }
+        if (
+          this.commandRegistry.has(command.name) ||
+          staged.commands.some((c) => c.name === command.name)
+        ) {
+          throw new DuplicateRegistrationError("commands", command.name);
+        }
+        staged.commands.push(command);
+      },
+      registerTreeDecorator: (decorator: TreeDecorator) => {
+        if (!decorator || typeof decorator.name !== "string" || !decorator.name.trim()) {
+          throw new Error("invalid TreeDecorator: missing name");
+        }
+        if (
+          this.treeDecorators.has(decorator.name) ||
+          staged.decorators.some((d) => d.name === decorator.name)
+        ) {
+          throw new DuplicateRegistrationError("decorators", decorator.name);
+        }
+        staged.decorators.push(decorator);
+      },
+      registerAttributeHandler: (handler: AttributeHandler) => {
+        if (!handler || typeof handler.name !== "string" || !handler.name.trim()) {
+          throw new Error("invalid AttributeHandler: missing name");
+        }
+        if (
+          this.attributeHandlers.has(handler.name) ||
+          staged.attributes.some((a) => a.name === handler.name)
+        ) {
+          throw new DuplicateRegistrationError("attributes", handler.name);
+        }
+        staged.attributes.push(handler);
+      },
+      onDocumentEvent: (listener: DocumentEventListener) => {
+        if (typeof listener !== "function") {
+          throw new Error("invalid DocumentEventListener: must be a function");
+        }
+        staged.listeners.push(listener);
+      },
+    };
+
+    try {
+      plugin.activate(ctx, options);
+    } catch (err) {
+      if (err instanceof DuplicateRegistrationError) {
+        const msg = `error: ${err.message}`;
+        this.errorWriter(msg);
+        return { ok: false, error: msg };
+      }
+      const reason = err instanceof Error ? err.message : String(err);
+      const msg = `error: plugin failed to activate: ${plugin.name} (${reason})`;
+      this.errorWriter(msg);
+      return { ok: false, error: msg };
+    }
+
+    const manifest = manifestOverride ?? plugin.contributes;
+    try {
+      this.validateManifest(plugin.name, manifest, staged);
+    } catch (err) {
+      if (err instanceof ManifestMismatchError) {
+        const msg = `error: ${err.message}`;
+        this.errorWriter(msg);
+        return { ok: false, error: msg };
+      }
+      throw err;
+    }
+
+    for (const s of staged.shapes) this.shapeFactory.register(s);
+    for (const c of staged.commands) this.commandRegistry.register(c);
+    for (const d of staged.decorators) this.treeDecorators.register(d);
+    for (const a of staged.attributes) this.attributeHandlers.register(a);
+    for (const l of staged.listeners) this.session.onDocumentEvent(l);
+    return { ok: true };
+  }
+
+  private validateManifest(
+    pluginName: string,
+    contributes: PluginContributes | undefined,
+    staged: StagedRegistrations,
+  ): void {
+    const declared: Record<string, string[]> = {
+      shapes: [...(contributes?.shapes ?? [])].sort(),
+      commands: [...(contributes?.commands ?? [])].sort(),
+      decorators: [...(contributes?.decorators ?? [])].sort(),
+      attributes: [...(contributes?.attributes ?? [])].sort(),
+    };
+    const registered: Record<string, string[]> = {
+      shapes: staged.shapes.map((s) => s.type).sort(),
+      commands: staged.commands.map((c) => c.name).sort(),
+      decorators: staged.decorators.map((d) => d.name).sort(),
+      attributes: staged.attributes.map((a) => a.name).sort(),
+    };
+
+    const format = (obj: Record<string, string[]>): string => {
+      const parts: string[] = [];
+      for (const key of ["shapes", "commands", "decorators", "attributes"]) {
+        if (obj[key].length > 0) {
+          parts.push(`${key}:[${obj[key].join(",")}]`);
+        }
+      }
+      return parts.length > 0 ? parts.join(" ") : "none";
+    };
+
+    const dStr = format(declared);
+    const rStr = format(registered);
+    if (dStr !== rStr) {
+      throw new ManifestMismatchError(pluginName, dStr, rStr);
+    }
+  }
+}

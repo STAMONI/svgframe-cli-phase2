@@ -12,6 +12,7 @@
     "cli": "node dist/src/index.js",
     "test": "npm run build && node scripts/run-tests.mjs",
     "check:layering": "node scripts/check-layering.mjs",
+    "metrics": "node scripts/generate-metrics.mjs",
     "verify": "npm run build && npm run check:layering && node scripts/run-tests.mjs"
   },
   "engines": {

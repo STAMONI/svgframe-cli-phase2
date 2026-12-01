@@ -1,0 +1,136 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type { Plugin, PluginContributes } from "../plugin/extensions";
+import type { PluginHost } from "./PluginHost";
+
+export interface PluginConfigEntry {
+  readonly module: string;
+  readonly enabled?: boolean;
+  readonly options?: Record<string, unknown>;
+}
+
+export interface PluginConfigFile {
+  readonly plugins: readonly PluginConfigEntry[];
+}
+
+function isValidConfig(obj: unknown): obj is PluginConfigFile {
+  if (!obj || typeof obj !== "object") return false;
+  const rec = obj as Record<string, unknown>;
+  if (!Array.isArray(rec.plugins)) return false;
+  for (const item of rec.plugins) {
+    if (!item || typeof item !== "object") return false;
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.module !== "string" || !entry.module.trim()) return false;
+    if (entry.enabled !== undefined && typeof entry.enabled !== "boolean") return false;
+    if (
+      entry.options !== undefined &&
+      (typeof entry.options !== "object" ||
+        entry.options === null ||
+        Array.isArray(entry.options))
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function readPackageManifest(dir: string): PluginContributes | undefined {
+  const pkgPath = path.join(dir, "package.json");
+  if (!fs.existsSync(pkgPath)) return undefined;
+  try {
+    const raw = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as Record<string, unknown>;
+    if (raw && typeof raw.contributes === "object" && raw.contributes !== null) {
+      return raw.contributes as PluginContributes;
+    }
+  } catch {
+    // Fall back to plugin object's contributes
+  }
+  return undefined;
+}
+
+function resolveModuleTarget(
+  moduleSpec: string,
+  configDir: string,
+): { resolvedPath: string; packageDir: string | null } {
+  if (moduleSpec.startsWith(".") || path.isAbsolute(moduleSpec)) {
+    const abs = path.resolve(configDir, moduleSpec);
+    const distCandidate = path.resolve(configDir, "dist", moduleSpec);
+    if (fs.existsSync(distCandidate) || fs.existsSync(`${distCandidate}.js`)) {
+      return {
+        resolvedPath: require.resolve(distCandidate),
+        packageDir: fs.existsSync(abs) ? abs : distCandidate,
+      };
+    }
+    return {
+      resolvedPath: require.resolve(abs),
+      packageDir:
+        fs.existsSync(abs) && fs.statSync(abs).isDirectory()
+          ? abs
+          : path.dirname(abs),
+    };
+  }
+  const resolvedPath = require.resolve(moduleSpec, { paths: [configDir] });
+  return { resolvedPath, packageDir: path.dirname(resolvedPath) };
+}
+
+/**
+ * Mode B: Configuration-driven dynamic plugin loader.
+ * Contains zero hardcoded plugin imports, name mappings, or plugin-specific branches.
+ */
+export function loadPluginsFromConfig(
+  configPath: string,
+  host: PluginHost,
+  errorWriter: (msg: string) => void = (msg) => console.error(msg),
+): void {
+  const absConfigPath = path.resolve(configPath);
+  const configDir = path.dirname(absConfigPath);
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absConfigPath, "utf8"));
+  } catch {
+    errorWriter("error: invalid plugin config");
+    return;
+  }
+
+  if (!isValidConfig(parsed)) {
+    errorWriter("error: invalid plugin config");
+    return;
+  }
+
+  for (const entry of parsed.plugins) {
+    if (entry.enabled === false) {
+      continue;
+    }
+
+    let resolvedPath: string;
+    let packageDir: string | null;
+    try {
+      const target = resolveModuleTarget(entry.module, configDir);
+      resolvedPath = target.resolvedPath;
+      packageDir = target.packageDir;
+    } catch {
+      errorWriter(`error: plugin not found: ${entry.module}`);
+      continue;
+    }
+
+    let loaded: Record<string, unknown>;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      loaded = require(resolvedPath) as Record<string, unknown>;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      errorWriter(`error: plugin failed to activate: ${entry.module} (${reason})`);
+      continue;
+    }
+
+    const plugin = loaded?.default as Plugin | undefined;
+    if (!plugin || typeof plugin !== "object" || typeof plugin.activate !== "function") {
+      errorWriter(`error: plugin has no default export: ${entry.module}`);
+      continue;
+    }
+
+    const manifest = packageDir ? readPackageManifest(packageDir) : undefined;
+    host.loadPlugin(plugin, entry.options, manifest);
+  }
+}

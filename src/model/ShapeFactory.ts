@@ -1,50 +1,45 @@
 import { CliError } from "../errors/CliError";
+import type { ShapeProvider } from "../plugin/extensions";
 import type { AttributeLookup } from "./AttributeLookup";
-import { Circle } from "./Circle";
-import { Ellipse } from "./Ellipse";
-import { Group } from "./Group";
-import { Line } from "./Line";
-import { parseNumber, parsePositiveNumber } from "./NumberCodec";
-import { Rect } from "./Rect";
 import type { Shape } from "./Shape";
-import { TextShape } from "./TextShape";
-
-type SvgShapeBuilder = (
-  id: string,
-  attributes: AttributeLookup,
-  content: string,
-) => Shape;
 
 /**
- * The single shape factory of the system (one of the two allowed "dispatch by
- * name" points, next to CommandRegistry).
+ * ShapeProvider registry (Phase 2 refactoring of the Phase 1 ShapeFactory).
  *
- * It has two creation entry points for the same set of built-in types:
- * - `createFromTokens`: CLI tokens (`create <type> <id> [params…]`), validating
- *   the positional parameter schema before a shape object exists;
- * - `createFromSvgElement`: attributes of an imported SVG element, delegating
- *   to the polymorphic `createFromSvg` factory of each model class.
- *
- * Both directions live in one class on purpose: the assignment allows exactly
- * two name based dispatch points, and import/export must not introduce a third
- * one. It is deliberately flagged as a future refactoring point: the plugin
- * phase will replace the switch with a ShapeProvider registry so new shape
- * types can be added without touching the kernel.
+ * Contains zero hardcoded shape types or switch statements: built-in shapes
+ * and plugin shapes alike are registered through `register(provider)`.
  */
 export class ShapeFactory {
-  /** SVG element name -> polymorphic model constructor (import side). */
-  private readonly svgBuilders = new Map<string, SvgShapeBuilder>([
-    ["rect", (id, attributes) => Rect.createFromSvg(id, attributes)],
-    ["circle", (id, attributes) => Circle.createFromSvg(id, attributes)],
-    ["ellipse", (id, attributes) => Ellipse.createFromSvg(id, attributes)],
-    ["line", (id, attributes) => Line.createFromSvg(id, attributes)],
-    [
-      "text",
-      (id, attributes, content) =>
-        TextShape.createFromSvg(id, attributes, content),
-    ],
-    ["g", (id, attributes) => Group.createFromSvg(id, attributes)],
-  ]);
+  private readonly providersByType = new Map<string, ShapeProvider>();
+  private readonly providersBySvgTag = new Map<string, ShapeProvider>();
+  private readonly providersByDataKind = new Map<string, ShapeProvider>();
+
+  public constructor(providers: readonly ShapeProvider[] = []) {
+    for (const provider of providers) {
+      this.register(provider);
+    }
+  }
+
+  public register(provider: ShapeProvider): void {
+    if (this.providersByType.has(provider.type)) {
+      throw new Error(`shape provider already registered: ${provider.type}`);
+    }
+    this.providersByType.set(provider.type, provider);
+    if (provider.dataKind !== undefined) {
+      this.providersByDataKind.set(provider.dataKind, provider);
+    } else {
+      const tag = provider.svgTag ?? provider.type;
+      this.providersBySvgTag.set(tag, provider);
+    }
+  }
+
+  public has(typeName: string): boolean {
+    return this.providersByType.has(typeName);
+  }
+
+  public all(): readonly ShapeProvider[] {
+    return [...this.providersByType.values()];
+  }
 
   /** Creates a shape from CLI parameter tokens (`create` command). */
   public createFromTokens(
@@ -52,29 +47,35 @@ export class ShapeFactory {
     id: string,
     params: readonly string[],
   ): Shape {
-    switch (typeName) {
-      case "rect":
-        return this.createRect(id, params);
-      case "circle":
-        return this.createCircle(id, params);
-      case "ellipse":
-        return this.createEllipse(id, params);
-      case "line":
-        return this.createLine(id, params);
-      case "text":
-        return this.createText(id, params);
-      case "g":
-        return this.createGroup(id, params);
-      default:
-        throw new CliError(
-          `unknown shape type: ${typeName} (is the plugin loaded?)`,
-        );
+    const provider = this.providersByType.get(typeName);
+    if (provider === undefined) {
+      throw new CliError(
+        `unknown shape type: ${typeName} (is the plugin loaded?)`,
+      );
     }
+    return provider.createFromTokens(id, params);
   }
 
-  /** True when an imported SVG element of this name is supported. */
-  public supportsSvgElement(localName: string): boolean {
-    return this.svgBuilders.has(localName);
+  /** True when an imported SVG element of this name (or data-kind) is supported. */
+  public supportsSvgElement(localName: string, dataKind?: string): boolean {
+    if (dataKind !== undefined && this.providersByDataKind.has(dataKind)) {
+      return true;
+    }
+    return this.providersBySvgTag.has(localName);
+  }
+
+  /** Resolves the ShapeProvider for an imported SVG element. */
+  public resolveSvgProvider(
+    localName: string,
+    dataKind?: string,
+  ): ShapeProvider | undefined {
+    if (dataKind !== undefined) {
+      const byKind = this.providersByDataKind.get(dataKind);
+      if (byKind !== undefined) {
+        return byKind;
+      }
+    }
+    return this.providersBySvgTag.get(localName);
   }
 
   /** Creates a shape from the attributes of one imported SVG element. */
@@ -83,99 +84,12 @@ export class ShapeFactory {
     id: string,
     attributes: AttributeLookup,
     content: string,
+    dataKind?: string,
   ): Shape {
-    const builder = this.svgBuilders.get(localName);
-    if (builder === undefined) {
+    const provider = this.resolveSvgProvider(localName, dataKind);
+    if (provider === undefined) {
       throw new Error(`unsupported SVG element: ${localName}`);
     }
-    return builder(id, attributes, content);
-  }
-
-  private createRect(id: string, params: readonly string[]): Rect {
-    this.assertParamCount("rect", params, 4, 5);
-    const shape = new Rect(
-      id,
-      parseNumber(params[0], "x"),
-      parseNumber(params[1], "y"),
-      parsePositiveNumber(params[2], "width"),
-      parsePositiveNumber(params[3], "height"),
-    );
-    this.applyOptionalFill(shape, params[4]);
-    return shape;
-  }
-
-  private createCircle(id: string, params: readonly string[]): Circle {
-    this.assertParamCount("circle", params, 3, 4);
-    const shape = new Circle(
-      id,
-      parseNumber(params[0], "cx"),
-      parseNumber(params[1], "cy"),
-      parsePositiveNumber(params[2], "r"),
-    );
-    this.applyOptionalFill(shape, params[3]);
-    return shape;
-  }
-
-  private createEllipse(id: string, params: readonly string[]): Ellipse {
-    this.assertParamCount("ellipse", params, 4, 5);
-    const shape = new Ellipse(
-      id,
-      parseNumber(params[0], "cx"),
-      parseNumber(params[1], "cy"),
-      parsePositiveNumber(params[2], "rx"),
-      parsePositiveNumber(params[3], "ry"),
-    );
-    this.applyOptionalFill(shape, params[4]);
-    return shape;
-  }
-
-  private createLine(id: string, params: readonly string[]): Line {
-    this.assertParamCount("line", params, 4, 5);
-    const shape = new Line(
-      id,
-      parseNumber(params[0], "x1"),
-      parseNumber(params[1], "y1"),
-      parseNumber(params[2], "x2"),
-      parseNumber(params[3], "y2"),
-    );
-    const stroke = params[4];
-    if (stroke !== undefined) {
-      shape.setAttribute("stroke", stroke);
-    }
-    return shape;
-  }
-
-  private createText(id: string, params: readonly string[]): TextShape {
-    this.assertParamCount("text", params, 3, 3);
-    return new TextShape(
-      id,
-      parseNumber(params[0], "x"),
-      parseNumber(params[1], "y"),
-      params[2],
-    );
-  }
-
-  private createGroup(id: string, params: readonly string[]): Group {
-    this.assertParamCount("g", params, 0, 0);
-    return new Group(id);
-  }
-
-  private applyOptionalFill(shape: Shape, fill: string | undefined): void {
-    if (fill !== undefined) {
-      shape.setAttribute("fill", fill);
-    }
-  }
-
-  private assertParamCount(
-    typeName: string,
-    params: readonly string[],
-    min: number,
-    max: number,
-  ): void {
-    if (params.length < min || params.length > max) {
-      throw new CliError(
-        `invalid parameters for create ${typeName} (expected ${min === max ? min : `${min} or ${max}`} parameters, got ${params.length})`,
-      );
-    }
+    return provider.createFromSvg(id, attributes, content);
   }
 }

@@ -15,5 +15,5 @@ export const BUILT_IN_SHAPE_TYPES = [
 
 export type BuiltInShapeType = (typeof BUILT_IN_SHAPE_TYPES)[number];
 
-/** Every renderable node type, including the document root. */
-export type ShapeType = BuiltInShapeType | "svg";
+/** Every renderable node type, including the document root and plugin shapes. */
+export type ShapeType = BuiltInShapeType | "svg" | (string & {});

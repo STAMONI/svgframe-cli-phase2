@@ -1,6 +1,11 @@
 import { CliError } from "../errors/CliError";
 import { UndoManager } from "../history/UndoManager";
 import type { SvgDocument } from "../model/SvgDocument";
+import type {
+  DocumentEvent,
+  DocumentEventListener,
+  DocumentEventType,
+} from "../plugin/extensions";
 import type { Command } from "./Command";
 
 /**
@@ -20,6 +25,21 @@ export class EditorSession {
   private currentFilePath: string | null = null;
   private exitRequestedFlag = false;
   private readonly historyManager = new UndoManager();
+  private readonly listeners: DocumentEventListener[] = [];
+
+  public onDocumentEvent(listener: DocumentEventListener): void {
+    this.listeners.push(listener);
+  }
+
+  private emit(type: DocumentEventType, document: SvgDocument | null): void {
+    if (document === null) {
+      return;
+    }
+    const event: DocumentEvent = { type, document };
+    for (const listener of this.listeners) {
+      listener(event);
+    }
+  }
 
   /** @throws CliError `no document. use 'init' or 'read' first` */
   public get document(): SvgDocument {
@@ -71,6 +91,17 @@ export class EditorSession {
     try {
       const result = command.run(args, this);
       this.updateHistory(category, snapshotBefore, result.lines, result.undoLines);
+      if (category === "edit") {
+        this.emit("edit", this.currentDocument);
+      } else if (category === "document") {
+        const evtType: DocumentEventType =
+          command.name === "save"
+            ? "save"
+            : command.name === "read"
+              ? "read"
+              : "init";
+        this.emit(evtType, this.currentDocument);
+      }
       return result.lines;
     } catch (error) {
       this.currentDocument = snapshotBefore ?? documentBefore;
@@ -84,6 +115,7 @@ export class EditorSession {
     this.document;
     const entry = this.historyManager.undo();
     this.currentDocument = entry.before;
+    this.emit("undo", this.currentDocument);
     return entry.undoLines.length > 0 ? entry.undoLines : ["undo completed"];
   }
 
@@ -92,6 +124,7 @@ export class EditorSession {
     this.document;
     const entry = this.historyManager.redo();
     this.currentDocument = entry.after;
+    this.emit("redo", this.currentDocument);
     return entry.redoLines.length > 0 ? entry.redoLines : ["redo completed"];
   }
 

@@ -1,8 +1,10 @@
 import { Container } from "../../model/Container";
 import type { Shape } from "../../model/Shape";
 import type { SvgDocument } from "../../model/SvgDocument";
+import { TreeDecoratorRegistry } from "../../plugin/TreeDecoratorRegistry";
 
 interface TreeEntry {
+  readonly shape: Shape;
   readonly prefix: string;
   readonly label: string;
   readonly description: string;
@@ -10,24 +12,22 @@ interface TreeEntry {
 
 /**
  * Renders the document tree for the `tree` command.
- *
- * Format rules (see the assignment):
- * - the root line is `svg (WxH)`, or `type#id` for a subtree;
- * - every shape shows its key geometry inline (`x=… y=… w=… h=…`,
- *   `cx=… cy=… r=…`, `(x,y) "text"`, `(x1,y1) -> (x2,y2)`);
- * - the attribute column is aligned over the whole tree, containers show only
- *   their id; leaf shapes inline geometry and (when set) the fill colour, which
- *   matches the documented sample output — stroke details belong to `show`.
+ * Supports optional `TreeDecorator` plugins without modifying the renderer.
  */
 export class TreeRenderer {
+  public constructor(
+    private readonly decorators: TreeDecoratorRegistry = new TreeDecoratorRegistry(),
+  ) {}
+
   /** @throws CliError `no such shape: <id>` for unknown subtree roots */
   public render(document: SvgDocument, rootId?: string): string[] {
     if (rootId === undefined) {
       const entries: TreeEntry[] = [];
       this.collectChildren(document.canvas, [], entries);
+      const rootSuffix = this.decorators.decorateRoot(document);
       return [
-        `svg (${document.canvas.describeCanvasSize()})`,
-        ...this.align(entries),
+        `svg (${document.canvas.describeCanvasSize()})${rootSuffix}`,
+        ...this.align(entries, document),
       ];
     }
     const root = document.requireShape(rootId);
@@ -35,7 +35,11 @@ export class TreeRenderer {
     if (root instanceof Container) {
       this.collectChildren(root, [], entries);
     }
-    return [this.describeRoot(root), ...this.align(entries)];
+    const rootSuffix = this.decorators.decorateShape(root, document);
+    return [
+      `${this.describeRoot(root)}${rootSuffix}`,
+      ...this.align(entries, document),
+    ];
   }
 
   private collectChildren(
@@ -52,8 +56,9 @@ export class TreeRenderer {
         .join("");
       const branch = isLast ? "└── " : "├── ";
       entries.push({
+        shape: child,
         prefix: `${vertical}${branch}`,
-        label: `${child.type}#${child.id}`,
+        label: `${child.tagName}#${child.id}`,
         description: child.describeInline(),
       });
       if (child instanceof Container) {
@@ -62,17 +67,19 @@ export class TreeRenderer {
     }
   }
 
-  private align(entries: readonly TreeEntry[]): string[] {
-    const column = entries.reduce(
-      (max, entry) => Math.max(max, entry.prefix.length + entry.label.length),
-      0,
-    ) + 2;
+  private align(entries: readonly TreeEntry[], document: SvgDocument): string[] {
+    const column =
+      entries.reduce(
+        (max, entry) => Math.max(max, entry.prefix.length + entry.label.length),
+        0,
+      ) + 2;
     return entries.map((entry) => {
       const head = `${entry.prefix}${entry.label}`;
+      const suffix = this.decorators.decorateShape(entry.shape, document);
       if (entry.description.length === 0) {
-        return head;
+        return `${head}${suffix}`;
       }
-      return `${head}${" ".repeat(column - head.length)}${entry.description}`;
+      return `${head}${" ".repeat(column - head.length)}${entry.description}${suffix}`;
     });
   }
 

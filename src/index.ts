@@ -1,21 +1,53 @@
 /**
- * Entry point of the SVG editor CLI.
+ * Entry point of the SVG editor CLI (Phase 2: Plugin-based architecture).
  *
  * Usage:
- * - `npm run cli` (or `node dist/src/index.js`): interactive REPL, prompt `svg> `;
- * - `node dist/src/index.js script.txt`: replays the commands of a script file
- *   (blank lines and `#` comments are ignored), which is handy for demos.
+ * - `node dist/src/index.js`: Mode A (code assembly)
+ * - `node dist/src/index.js --config plugins.config.json`: Mode B (config assembly)
+ * - `node dist/src/index.js --no-plugins`: Phase 1 built-in baseline only
+ * - `node dist/src/index.js [options] script.txt`: replays commands from a script file
  */
 import { readFileSync } from "node:fs";
-
 import { EditorApplication } from "./cli/EditorApplication";
+import { assembleOptionalPluginsByCode } from "./host/CodeAssembly";
+import { loadPluginsFromConfig } from "./host/ConfigPluginLoader";
 
-/** Exits quietly when the output pipe is closed early (e.g. `... | head`). */
 process.stdout.on("error", (error: Error) => {
   if ((error as NodeJS.ErrnoException).code === "EPIPE") {
     process.exit(0);
   }
 });
+
+export function createApplicationFromArgs(
+  argv: readonly string[],
+  out: (line: string) => void = (line) => process.stdout.write(`${line}\n`),
+  errorWriter: (msg: string) => void = (msg) => process.stderr.write(`${msg}\n`),
+): { application: EditorApplication; scriptPath?: string } {
+  const application = new EditorApplication(out, undefined, errorWriter);
+  let configPath: string | undefined;
+  let noPlugins = false;
+  let scriptPath: string | undefined;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--config" && argv[i + 1] !== undefined) {
+      configPath = argv[i + 1];
+      i += 1;
+    } else if (arg === "--no-plugins") {
+      noPlugins = true;
+    } else if (!arg.startsWith("-")) {
+      scriptPath = arg;
+    }
+  }
+
+  if (configPath !== undefined) {
+    loadPluginsFromConfig(configPath, application.pluginHost, errorWriter);
+  } else if (!noPlugins) {
+    assembleOptionalPluginsByCode(application.pluginHost);
+  }
+
+  return { application, scriptPath };
+}
 
 function runScript(application: EditorApplication, scriptPath: string): void {
   let content: string;
@@ -35,10 +67,9 @@ function runScript(application: EditorApplication, scriptPath: string): void {
 }
 
 function main(): void {
-  const application = new EditorApplication((line) => {
-    process.stdout.write(`${line}\n`);
-  });
-  const scriptPath = process.argv[2];
+  const { application, scriptPath } = createApplicationFromArgs(
+    process.argv.slice(2),
+  );
   if (scriptPath !== undefined) {
     runScript(application, scriptPath);
     return;
@@ -46,4 +77,6 @@ function main(): void {
   void application.repl.start();
 }
 
-main();
+if (require.main === module) {
+  main();
+}

@@ -1,4 +1,5 @@
 import { CliError } from "../../errors/CliError";
+import { TreeDecoratorRegistry } from "../../plugin/TreeDecoratorRegistry";
 import type { Command, CommandResult } from "../Command";
 import type { EditorSession } from "../EditorSession";
 import { TreeRenderer } from "./TreeRenderer";
@@ -16,7 +17,13 @@ export class TreeCommand implements Command {
   public readonly category = "query" as const;
   public readonly requiresDocument = true;
 
-  private readonly renderer = new TreeRenderer();
+  private readonly renderer: TreeRenderer;
+
+  public constructor(
+    decorators: TreeDecoratorRegistry = new TreeDecoratorRegistry(),
+  ) {
+    this.renderer = new TreeRenderer(decorators);
+  }
 
   public run(
     args: readonly string[],

@@ -31,6 +31,14 @@ export abstract class Container extends Shape {
     return false;
   }
 
+  /**
+   * Returns true when `child` is a required structural sub-part of this
+   * composite container and must not be detached directly by `delete`/`addto`/`group`.
+   */
+  public isProtectedChild(_child: Shape): boolean {
+    return false;
+  }
+
   public override move(dx: number, dy: number): void {
     for (const child of this.childShapes) {
       child.move(dx, dy);
@@ -88,6 +96,11 @@ export abstract class Container extends Shape {
 
   /** Removes a direct child and returns its former index. */
   public detachShape(shape: Shape): number {
+    if (this.isProtectedChild(shape)) {
+      throw new CliError(
+        `cannot detach protected child '${shape.id}' from ${this.type}#${this.id}`,
+      );
+    }
     const index = this.childShapes.indexOf(shape);
     if (index < 0) {
       throw new CliError(`shape is not a child of ${this.id}: ${shape.id}`);
