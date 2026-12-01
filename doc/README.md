@@ -699,3 +699,12 @@ history:   undo | redo
 
 `set` 白名单：`fill` / `stroke` / `stroke-width`；`rect`：x y width height；`circle`：cx cy r；
 `ellipse`：cx cy rx ry；`line`：x1 y1 x2 y2；`text`：x y 及文本 `text`。
+
+---
+
+## Phase 2：CLI 插件式重构
+
+Phase 2 在 Phase 1 (`final`) 基础上引入微内核与四大扩展点（`ShapeProvider`、`Command`、`TreeDecorator`、`AttributeHandler`），实现了 `stats`、`dir`（适配器模式）、`box` 与 `modified-star` 插件，以及代码装配 / `plugins.config.json` 配置装配双路径。
+
+- 完整扩展点清单、适配器模式说明、重构前后 PlantUML 依赖图与 4 条 ADR：见 [PHASE2_DESIGN.md](./PHASE2_DESIGN.md)
+- `final` → `p2` 自动生成度量报告：见 [../docs/metrics/report.md](../docs/metrics/report.md)（生成脚本：[../scripts/generate-metrics.mjs](../scripts/generate-metrics.mjs)）

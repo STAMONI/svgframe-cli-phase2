@@ -74,9 +74,27 @@ export class SvgDocument {
     }
   }
 
+  /** Checks that every id in `shape`'s subtree is unique and unused in this document. */
+  public assertSubtreeIdsAvailable(shape: Shape): void {
+    const seen = new Set<string>();
+    const visit = (node: Shape): void => {
+      if (seen.has(node.id)) {
+        throw new CliError(`id already exists: ${node.id}`);
+      }
+      seen.add(node.id);
+      this.assertIdAvailable(node.id);
+      if (node instanceof Container) {
+        for (const child of node.children) {
+          visit(child);
+        }
+      }
+    };
+    visit(shape);
+  }
+
   /** Attaches a new shape below `parent` (root when `null`). */
   public attachShape(shape: Shape, parent: Container | null, index?: number): void {
-    this.assertIdAvailable(shape.id);
+    this.assertSubtreeIdsAvailable(shape);
     const target = parent ?? this.canvasInstance;
     if (index === undefined) {
       target.appendShape(shape);

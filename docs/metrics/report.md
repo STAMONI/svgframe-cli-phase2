@@ -1,13 +1,13 @@
 # CLI 重构度量报告 (Phase 1 `final` → Phase 2 `p2`)
 
 - 生成脚本: `scripts/generate-metrics.mjs`
-- 基线标签: `final` → 当前提交: `c446695`
+- 基线标签: `final` → 当前提交: `2fc26b3`
 
 ## 分类汇总与圈复杂度增量（内核 / 装配处 / 插件）
 
 | 类别 | 文件数 (`final` → `p2`) | 非空代码行 LOC (`final` → `p2`) | 估算圈复杂度 (`final` → `p2`, 增量) |
 |---|---:|---:|---:|
-| 内核 (`src/`) | 50 → 53 | 3236 → 3406 (+170) | 317 → 337 (+20) |
+| 内核 (`src/`) | 50 → 53 | 3236 → 3423 (+187) | 317 → 340 (+23) |
 | 装配处 (`src/host/`, `EditorApplication.ts`, `index.ts`) | 2 → 5 | 120 → 492 (+372) | 8 → 57 (+49) |
 | 插件 (`src/builtins/`, `plugins/`) | 0 → 7 | 0 → 521 (+521) | 0 → 39 (+39) |
 
@@ -75,7 +75,7 @@
 | `src/model/Shape.ts` | core | 233 | 31 |
 | `src/model/ShapeFactory.ts` | core | 86 | 10 |
 | `src/model/ShapeType.ts` | core | 17 | 1 |
-| `src/model/SvgDocument.ts` | core | 108 | 13 |
+| `src/model/SvgDocument.ts` | core | 125 | 16 |
 | `src/model/TextShape.ts` | core | 124 | 3 |
 | `src/plugin/AttributeHandlerRegistry.ts` | core | 54 | 7 |
 | `src/plugin/TreeDecoratorRegistry.ts` | core | 46 | 8 |

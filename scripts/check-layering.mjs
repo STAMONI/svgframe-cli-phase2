@@ -21,12 +21,15 @@ const ROOT = "src";
 
 const ALLOWED = {
   errors: [],
-  model: ["errors"],
-  io: ["model", "errors"],
+  plugin: ["errors", "model", "commands"],
+  model: ["errors", "plugin"],
+  io: ["model", "errors", "plugin"],
   history: ["model", "errors"],
-  commands: ["model", "io", "history", "errors"],
-  cli: ["commands", "io", "model", "history", "errors"],
-  entry: ["cli"],
+  commands: ["model", "io", "history", "errors", "plugin"],
+  builtins: ["model", "errors", "plugin"],
+  host: ["plugin", "model", "commands", "builtins", "errors"],
+  cli: ["commands", "io", "model", "history", "errors", "plugin", "builtins", "host"],
+  entry: ["cli", "host"],
 };
 
 function listTypeScriptFiles(directory) {

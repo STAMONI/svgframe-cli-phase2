@@ -136,6 +136,16 @@ test("dir works without document and does not alter undo/redo history", () => {
 test("box plugin creates composite, enforces invariants, handles fill/label with undo/redo, and degrades cleanly", () => {
   const { app, memFs, run } = createApp([shapeBoxPlugin]);
   run("init 800 600");
+
+  // Sub-part ID collision pre-check: if n2-rect already exists, create box n2 must fail atomically
+  run("create rect n2-rect 0 0 10 10");
+  assert.match(
+    run('create box n2 10 10 50 50 "Clash"')[0],
+    /^error: id already exists: n2-rect/,
+  );
+  assert.equal(app.session.document.findShape("n2"), null);
+  assert.equal(app.session.document.findShape("n2-label"), null);
+
   run('create box n1 120 100 160 60 "开始"');
 
   // ungroup rejected

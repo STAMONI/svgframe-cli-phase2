@@ -1,5 +1,5 @@
 {
-  "headSha": "c446695",
+  "headSha": "2fc26b3",
   "baseline": {
     "core": {
       "files": 50,
@@ -20,8 +20,8 @@
   "current": {
     "core": {
       "files": 53,
-      "loc": 3406,
-      "complexity": 337
+      "loc": 3423,
+      "complexity": 340
     },
     "host": {
       "files": 5,
@@ -398,8 +398,8 @@
     {
       "file": "src/model/SvgDocument.ts",
       "category": "core",
-      "loc": 108,
-      "complexity": 13
+      "loc": 125,
+      "complexity": 16
     },
     {
       "file": "src/model/TextShape.ts",
