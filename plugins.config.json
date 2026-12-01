@@ -1,3 +1,6 @@
 {
-  "plugins": []
+  "plugins": [
+    { "module": "./plugins/cmd-stats" },
+    { "module": "./plugins/cmd-dir" }
+  ]
 }
