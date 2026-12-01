@@ -1,0 +1,429 @@
+{
+  "headSha": "c446695",
+  "baseline": {
+    "core": {
+      "files": 50,
+      "loc": 3236,
+      "complexity": 317
+    },
+    "host": {
+      "files": 2,
+      "loc": 120,
+      "complexity": 8
+    },
+    "plugins": {
+      "files": 0,
+      "loc": 0,
+      "complexity": 0
+    }
+  },
+  "current": {
+    "core": {
+      "files": 53,
+      "loc": 3406,
+      "complexity": 337
+    },
+    "host": {
+      "files": 5,
+      "loc": 492,
+      "complexity": 57
+    },
+    "plugins": {
+      "files": 7,
+      "loc": 521,
+      "complexity": 39
+    }
+  },
+  "files": [
+    {
+      "file": "plugins/cmd-dir/directory-reader.ts",
+      "category": "plugins",
+      "loc": 12,
+      "complexity": 1
+    },
+    {
+      "file": "plugins/cmd-dir/index.ts",
+      "category": "plugins",
+      "loc": 64,
+      "complexity": 9
+    },
+    {
+      "file": "plugins/cmd-dir/node-fs-adapter.ts",
+      "category": "plugins",
+      "loc": 22,
+      "complexity": 1
+    },
+    {
+      "file": "plugins/cmd-stats/index.ts",
+      "category": "plugins",
+      "loc": 55,
+      "complexity": 7
+    },
+    {
+      "file": "plugins/shape-box/index.ts",
+      "category": "plugins",
+      "loc": 136,
+      "complexity": 8
+    },
+    {
+      "file": "plugins/tree-star/index.ts",
+      "category": "plugins",
+      "loc": 91,
+      "complexity": 8
+    },
+    {
+      "file": "src/builtins/BuiltinShapeProviders.ts",
+      "category": "plugins",
+      "loc": 141,
+      "complexity": 5
+    },
+    {
+      "file": "src/cli/EditorApplication.ts",
+      "category": "host",
+      "loc": 91,
+      "complexity": 1
+    },
+    {
+      "file": "src/cli/Repl.ts",
+      "category": "core",
+      "loc": 84,
+      "complexity": 10
+    },
+    {
+      "file": "src/commands/Command.ts",
+      "category": "core",
+      "loc": 42,
+      "complexity": 2
+    },
+    {
+      "file": "src/commands/CommandLineParser.ts",
+      "category": "core",
+      "loc": 74,
+      "complexity": 14
+    },
+    {
+      "file": "src/commands/CommandRegistry.ts",
+      "category": "core",
+      "loc": 37,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/EditorSession.ts",
+      "category": "core",
+      "loc": 138,
+      "complexity": 10
+    },
+    {
+      "file": "src/commands/document/CanvasCommand.ts",
+      "category": "core",
+      "loc": 42,
+      "complexity": 5
+    },
+    {
+      "file": "src/commands/document/InitCommand.ts",
+      "category": "core",
+      "loc": 40,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/document/ReadCommand.ts",
+      "category": "core",
+      "loc": 33,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/document/SaveCommand.ts",
+      "category": "core",
+      "loc": 36,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/AddToCommand.ts",
+      "category": "core",
+      "loc": 36,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/BackCommand.ts",
+      "category": "core",
+      "loc": 31,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/CreateCommand.ts",
+      "category": "core",
+      "loc": 65,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/DeleteCommand.ts",
+      "category": "core",
+      "loc": 35,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/edit/FrontCommand.ts",
+      "category": "core",
+      "loc": 31,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/GroupCommand.ts",
+      "category": "core",
+      "loc": 75,
+      "complexity": 11
+    },
+    {
+      "file": "src/commands/edit/MoveCommand.ts",
+      "category": "core",
+      "loc": 52,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/ScaleCommand.ts",
+      "category": "core",
+      "loc": 37,
+      "complexity": 4
+    },
+    {
+      "file": "src/commands/edit/SetCommand.ts",
+      "category": "core",
+      "loc": 71,
+      "complexity": 7
+    },
+    {
+      "file": "src/commands/edit/UngroupCommand.ts",
+      "category": "core",
+      "loc": 52,
+      "complexity": 7
+    },
+    {
+      "file": "src/commands/history/RedoCommand.ts",
+      "category": "core",
+      "loc": 25,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/history/UndoCommand.ts",
+      "category": "core",
+      "loc": 26,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/query/HelpCommand.ts",
+      "category": "core",
+      "loc": 55,
+      "complexity": 6
+    },
+    {
+      "file": "src/commands/query/ShowCommand.ts",
+      "category": "core",
+      "loc": 35,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/query/TreeCommand.ts",
+      "category": "core",
+      "loc": 34,
+      "complexity": 3
+    },
+    {
+      "file": "src/commands/query/TreeRenderer.ts",
+      "category": "core",
+      "loc": 86,
+      "complexity": 8
+    },
+    {
+      "file": "src/commands/system/ExitCommand.ts",
+      "category": "core",
+      "loc": 26,
+      "complexity": 3
+    },
+    {
+      "file": "src/errors/CliError.ts",
+      "category": "core",
+      "loc": 23,
+      "complexity": 4
+    },
+    {
+      "file": "src/history/UndoManager.ts",
+      "category": "core",
+      "loc": 67,
+      "complexity": 6
+    },
+    {
+      "file": "src/host/CodeAssembly.ts",
+      "category": "host",
+      "loc": 15,
+      "complexity": 1
+    },
+    {
+      "file": "src/host/ConfigPluginLoader.ts",
+      "category": "host",
+      "loc": 123,
+      "complexity": 20
+    },
+    {
+      "file": "src/host/PluginHost.ts",
+      "category": "host",
+      "loc": 189,
+      "complexity": 22
+    },
+    {
+      "file": "src/index.ts",
+      "category": "host",
+      "loc": 74,
+      "complexity": 13
+    },
+    {
+      "file": "src/io/NodeFileSystem.ts",
+      "category": "core",
+      "loc": 11,
+      "complexity": 1
+    },
+    {
+      "file": "src/io/SvgReader.ts",
+      "category": "core",
+      "loc": 202,
+      "complexity": 24
+    },
+    {
+      "file": "src/io/SvgWriter.ts",
+      "category": "core",
+      "loc": 69,
+      "complexity": 6
+    },
+    {
+      "file": "src/io/TextFileSystem.ts",
+      "category": "core",
+      "loc": 10,
+      "complexity": 1
+    },
+    {
+      "file": "src/io/XmlElement.ts",
+      "category": "core",
+      "loc": 38,
+      "complexity": 2
+    },
+    {
+      "file": "src/io/XmlParser.ts",
+      "category": "core",
+      "loc": 213,
+      "complexity": 48
+    },
+    {
+      "file": "src/model/AttributeLookup.ts",
+      "category": "core",
+      "loc": 26,
+      "complexity": 3
+    },
+    {
+      "file": "src/model/Canvas.ts",
+      "category": "core",
+      "loc": 52,
+      "complexity": 2
+    },
+    {
+      "file": "src/model/Circle.ts",
+      "category": "core",
+      "loc": 92,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/Container.ts",
+      "category": "core",
+      "loc": 139,
+      "complexity": 16
+    },
+    {
+      "file": "src/model/Ellipse.ts",
+      "category": "core",
+      "loc": 107,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/Group.ts",
+      "category": "core",
+      "loc": 25,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/LeafShape.ts",
+      "category": "core",
+      "loc": 20,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/Line.ts",
+      "category": "core",
+      "loc": 106,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/NumberCodec.ts",
+      "category": "core",
+      "loc": 44,
+      "complexity": 5
+    },
+    {
+      "file": "src/model/Point.ts",
+      "category": "core",
+      "loc": 5,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/Rect.ts",
+      "category": "core",
+      "loc": 113,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/Shape.ts",
+      "category": "core",
+      "loc": 233,
+      "complexity": 31
+    },
+    {
+      "file": "src/model/ShapeFactory.ts",
+      "category": "core",
+      "loc": 86,
+      "complexity": 10
+    },
+    {
+      "file": "src/model/ShapeType.ts",
+      "category": "core",
+      "loc": 17,
+      "complexity": 1
+    },
+    {
+      "file": "src/model/SvgDocument.ts",
+      "category": "core",
+      "loc": 108,
+      "complexity": 13
+    },
+    {
+      "file": "src/model/TextShape.ts",
+      "category": "core",
+      "loc": 124,
+      "complexity": 3
+    },
+    {
+      "file": "src/plugin/AttributeHandlerRegistry.ts",
+      "category": "core",
+      "loc": 54,
+      "complexity": 7
+    },
+    {
+      "file": "src/plugin/TreeDecoratorRegistry.ts",
+      "category": "core",
+      "loc": 46,
+      "complexity": 8
+    },
+    {
+      "file": "src/plugin/extensions.ts",
+      "category": "core",
+      "loc": 78,
+      "complexity": 2
+    }
+  ]
+}

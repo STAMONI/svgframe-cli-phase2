@@ -1,0 +1,93 @@
+# Lab1 Phase 2：CLI 插件式重构设计文档
+
+本文档记录在 Phase 1 (`final`) 基础上进行的插件式重构设计，包含扩展点清单、`dir` 适配器模式说明、双装配方式、重构前后 PlantUML 依赖图与 4 条架构决策记录 (ADR)。
+
+## 1. 扩展点清单
+
+| 扩展点接口 | 职责 | 内核调用位置（文件与函数） | 已有实现 | 禁用本阶段可选扩展时的行为 | 违反契约时的报错 |
+|---|---|---|---|---|---|
+| `ShapeProvider` (`src/plugin/extensions.ts`) | 注册图形类型的 CLI 创建、SVG 导入及后置校验 | `src/model/ShapeFactory.ts` (`createFromTokens`, `resolveSvgProvider`)、`src/io/SvgReader.ts` (`importElement`) | 内置 6 种：`rect`/`circle`/`ellipse`/`line`/`text`/`g` (`src/builtins/BuiltinShapeProviders.ts`)；插件：`box` (`plugins/shape-box/index.ts`) | 仅保留 Phase 1 六种内置图形；读入 `data-kind="box"` 时自动降级为普通 `g` | 缺少 `type` 抛错；重名报 `error: duplicate registration: shapes/<type>` |
+| `Command` (`src/commands/Command.ts`) | 注册 CLI 命令名、语法、帮助文案与执行逻辑 | `src/cli/Repl.ts` (`executeLine`)、`src/commands/CommandRegistry.ts` (`resolve`)、`src/commands/query/HelpCommand.ts` | 内置 20 条 Phase 1 命令；插件：`stats` (`plugins/cmd-stats/index.ts`)、`dir` (`plugins/cmd-dir/index.ts`) | `help` 不列出 `stats`/`dir`，执行时输出 `error: unknown command: <name>` | 缺少 `name` 抛错；重名报 `error: duplicate registration: commands/<name>` |
+| `TreeDecorator` (`src/plugin/extensions.ts`) | 为 `tree` 根节点与图形行尾追加标签 | `src/commands/query/TreeRenderer.ts` (`render`, `align`) | `box-type-label` (`plugins/shape-box/index.ts`)、`modified-star` (`plugins/tree-star/index.ts`) | `tree` 输出逐字节保持 Phase 1 基线格式 | 缺少 `name` 抛错；重名报 `error: duplicate registration: decorators/<name>` |
+| `AttributeHandler` (`src/plugin/extensions.ts`) | 定义特定图形与属性的领域语义 | `src/commands/edit/SetCommand.ts` (`run`) → `src/plugin/AttributeHandlerRegistry.ts` (`tryApply`) | `box-attributes` (`plugins/shape-box/index.ts`，处理 `box` 的 `fill` 与 `label`) | 走 Phase 1 默认属性白名单，未知属性报 `error: unknown attribute: <attr>` | 同最高优先级冲突报 `error: conflicting attribute handlers...`；抛错则由 `EditorSession` 整体回滚且不回退默认处理 |
+
+---
+
+## 2. `dir` 命令与适配器模式
+
+- **Target**：`DirectoryReader` (`plugins/cmd-dir/directory-reader.ts`)
+- **Adaptee**：Node.js `fs.readdirSync(dirPath, { withFileTypes: true })` 与 `process.cwd()`
+- **Adapter**：`NodeFsDirectoryAdapter` (`plugins/cmd-dir/node-fs-adapter.ts`)
+- **Client**：`DirCommand` (`plugins/cmd-dir/index.ts`)，仅依赖 `DirectoryReader`，测试时可注入内存替身独立测试，同时通过临时目录集成测试验证真实适配器。符号链接等特殊项显示为 `[OTHER]`，不追踪其目标。
+
+---
+
+## 3. 两种插件装配方式
+
+两种方式共用 `PluginHost.loadPlugin()` (`src/host/PluginHost.ts`)，保证相同的暂存注册、清单校验、重名检测与失败回滚。
+
+- **方式 A（代码装配）**：`node dist/src/index.js`（由 `src/host/CodeAssembly.ts` 装配）
+- **方式 B（配置装配）**：`node dist/src/index.js --config plugins.config.json`（由 `src/host/ConfigPluginLoader.ts` 动态加载，零硬编码插件导入与分支）
+- **基线模式**：`node dist/src/index.js --no-plugins`（仅内置 Phase 1 能力）
+
+---
+
+## 4. 重构前后模块依赖图 (PlantUML)
+
+```plantuml
+@startuml
+title Phase 1 (final) vs Phase 2 (p2)
+
+package "Phase 1 (final)" {
+  [EditorApplication] --> [ShapeFactory (switch)]
+  [EditorApplication] --> [CommandRegistry]
+  [SetCommand] --> [Shape Whitelist]
+  [TreeCommand] --> [TreeRenderer]
+}
+
+package "Phase 2 (p2)" {
+  package "Core" {
+    [ShapeFactory (Registry)] --> [ShapeProvider]
+    [CommandRegistry] --> [Command]
+    [TreeRenderer] --> [TreeDecoratorRegistry]
+    [TreeDecoratorRegistry] --> [TreeDecorator]
+    [SetCommand] --> [AttributeHandlerRegistry]
+    [AttributeHandlerRegistry] --> [AttributeHandler]
+  }
+  package "Host" {
+    [CodeAssembly] --> [PluginHost]
+    [ConfigPluginLoader] --> [PluginHost]
+    [PluginHost] --> [Core]
+  }
+  package "Plugins" {
+    [BuiltinShapeProviders] ..|> [ShapeProvider]
+    [cmd-stats] ..|> [Command]
+    [cmd-dir] ..|> [Command]
+    [shape-box] ..|> [ShapeProvider]
+    [shape-box] ..|> [AttributeHandler]
+    [shape-box] ..|> [TreeDecorator]
+    [tree-star] ..|> [TreeDecorator]
+  }
+}
+@enduml
+```
+
+---
+
+## 5. 架构决策记录 (ADR)
+
+### ADR-001：`AttributeHandler` 契约、冲突处理与事务回滚
+- `handles()` 为只读判断；`apply()` 在 `EditorSession.execute()` 的快照事务内执行，确保单次 `set` 构成单一 undo/redo 单元，抛错时自动回滚文档且不回退到默认属性处理。
+- 多处理器命中时按 `priority` 降序择优；最高优先级并列时拒绝执行并报冲突错误。
+
+### ADR-002：`box` 不变量与读回降级策略
+- `BoxShape` 继承 `Container`，设置 `isPluginComposite = true` 与 `isProtectedChild()`，禁止 `ungroup` 及直接 `delete`/`addto`/`group` 拆离 `<id>-rect`、`<id>-label`。
+- 序列化带 `data-kind="box"`；未装 `box` 插件时 `SvgReader` 自动回退到内置 `g`；已装插件但缺失必要子部件时 `validateAfterImport` 拒绝整次读入并保留原文档。
+
+### ADR-003：`modified-star` 的 dirty 语义、祖先传播与多标签顺序
+- 采用“与上次保存快照的内容比对”语义（状态封装在 `ModifiedStarDecorator` 实例字段中），`undo` 回到保存点后 `*` 消失。
+- 子图形修改时仅在根 `svg` 行标 `*`，不向中间祖先容器强制传播。
+- 多标签按 `TreeDecorator.order` 升序拼接（`box-type-label`=10，`modified-star`=20）。
+
+### ADR-004：配置清单 (`contributes`) 校验时机与回滚
+- `PluginHost.loadPlugin()` 为每个插件创建独立暂存区；先 `activate()`，再比对 `contributes` 与实际暂存集合；任一失败（抛错、重名、清单不一致）均丢弃暂存并继续加载后续插件。
