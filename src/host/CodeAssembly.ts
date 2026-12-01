@@ -1,6 +1,7 @@
 import cmdDirPlugin from "../../plugins/cmd-dir";
 import cmdStatsPlugin from "../../plugins/cmd-stats";
 import shapeBoxPlugin from "../../plugins/shape-box";
+import treeStarPlugin from "../../plugins/tree-star";
 import type { PluginHost } from "./PluginHost";
 
 /**
@@ -11,4 +12,5 @@ export function assembleOptionalPluginsByCode(host: PluginHost): void {
   host.loadPlugin(cmdStatsPlugin);
   host.loadPlugin(cmdDirPlugin);
   host.loadPlugin(shapeBoxPlugin);
+  host.loadPlugin(treeStarPlugin);
 }
