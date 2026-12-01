@@ -1,0 +1,13 @@
+# Phase 1 baseline session
+init 800 600
+create g flowchart
+create rect r1 10 20 100 50 in flowchart
+create circle c1 200 150 30 in flowchart
+create text t1 20 50 "Hello" in flowchart
+set r1 fill #3498db
+move r1 10 5
+tree
+undo
+tree
+redo
+tree

@@ -1,0 +1,8 @@
+# Phase 2 commands session (stats + dir)
+dir
+init 400 300
+stats
+create rect r1 0 0 50 50
+create circle c1 100 100 20
+stats
+dir

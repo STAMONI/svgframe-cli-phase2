@@ -1,0 +1,13 @@
+# Phase 2 box plugin session
+init 800 600
+create g flowchart
+create box n1 120 100 160 60 "开始" in flowchart
+create line arrow1 280 130 520 130 in flowchart
+set n1 fill #f5a623
+set n1 label "处理数据"
+tree
+undo
+tree
+redo
+tree
+stats
