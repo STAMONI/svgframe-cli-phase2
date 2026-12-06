@@ -74,8 +74,23 @@ export class PluginHost {
       listeners: [],
     };
 
+    let open = true;
+    let registrationError: unknown;
+    const stage = (register: () => void): void => {
+      if (!open) throw new Error("plugin registration is closed");
+      try { register(); }
+      catch (error) { registrationError = error; throw error; }
+    };
+    const requireMethods = (value: object, contract: string, methods: readonly string[]): void => {
+      for (const method of methods) {
+        if (typeof (value as Record<string, unknown>)[method] !== "function") {
+          throw new Error(`invalid ${contract}: missing ${method}`);
+        }
+      }
+    };
+
     const ctx: PluginContext = {
-      registerShape: (provider: ShapeProvider) => {
+      registerShape: (provider: ShapeProvider) => stage(() => {
         if (!provider || typeof provider.type !== "string" || !provider.type.trim()) {
           throw new Error("invalid ShapeProvider: missing type");
         }
@@ -85,9 +100,10 @@ export class PluginHost {
         ) {
           throw new DuplicateRegistrationError("shapes", provider.type);
         }
+        requireMethods(provider, "ShapeProvider", ["createFromTokens", "createFromSvg"]);
         staged.shapes.push(provider);
-      },
-      registerCommand: (command: Command) => {
+      }),
+      registerCommand: (command: Command) => stage(() => {
         if (!command || typeof command.name !== "string" || !command.name.trim()) {
           throw new Error("invalid Command: missing name");
         }
@@ -97,9 +113,14 @@ export class PluginHost {
         ) {
           throw new DuplicateRegistrationError("commands", command.name);
         }
+        requireMethods(command, "Command", ["run"]);
+        if (typeof command.syntax !== "string" || typeof command.description !== "string" ||
+          typeof command.requiresDocument !== "boolean" || !["document", "edit", "query", "history"].includes(command.category)) {
+          throw new Error("invalid Command: missing metadata");
+        }
         staged.commands.push(command);
-      },
-      registerTreeDecorator: (decorator: TreeDecorator) => {
+      }),
+      registerTreeDecorator: (decorator: TreeDecorator) => stage(() => {
         if (!decorator || typeof decorator.name !== "string" || !decorator.name.trim()) {
           throw new Error("invalid TreeDecorator: missing name");
         }
@@ -109,9 +130,10 @@ export class PluginHost {
         ) {
           throw new DuplicateRegistrationError("decorators", decorator.name);
         }
+        requireMethods(decorator, "TreeDecorator", ["decorateShape"]);
         staged.decorators.push(decorator);
-      },
-      registerAttributeHandler: (handler: AttributeHandler) => {
+      }),
+      registerAttributeHandler: (handler: AttributeHandler) => stage(() => {
         if (!handler || typeof handler.name !== "string" || !handler.name.trim()) {
           throw new Error("invalid AttributeHandler: missing name");
         }
@@ -121,19 +143,26 @@ export class PluginHost {
         ) {
           throw new DuplicateRegistrationError("attributes", handler.name);
         }
+        requireMethods(handler, "AttributeHandler", ["handles", "apply"]);
         staged.attributes.push(handler);
-      },
-      onDocumentEvent: (listener: DocumentEventListener) => {
+      }),
+      onDocumentEvent: (listener: DocumentEventListener) => stage(() => {
         if (typeof listener !== "function") {
           throw new Error("invalid DocumentEventListener: must be a function");
         }
         staged.listeners.push(listener);
-      },
+      }),
     };
 
     try {
-      plugin.activate(ctx, options);
+      const result: unknown = plugin.activate(ctx, options);
+      if (registrationError !== undefined) throw registrationError;
+      if (result !== undefined) {
+        void Promise.resolve(result).catch(() => {});
+        throw new Error("activate must return void synchronously");
+      }
     } catch (err) {
+      open = false;
       if (err instanceof DuplicateRegistrationError) {
         const msg = `error: ${err.message}`;
         this.errorWriter(msg);
@@ -145,6 +174,7 @@ export class PluginHost {
       return { ok: false, error: msg };
     }
 
+    open = false;
     const manifest = manifestOverride ?? plugin.contributes;
     try {
       this.validateManifest(plugin.name, manifest, staged);
@@ -170,33 +200,33 @@ export class PluginHost {
     contributes: PluginContributes | undefined,
     staged: StagedRegistrations,
   ): void {
-    const declared: Record<string, string[]> = {
-      shapes: [...(contributes?.shapes ?? [])].sort(),
-      commands: [...(contributes?.commands ?? [])].sort(),
-      decorators: [...(contributes?.decorators ?? [])].sort(),
-      attributes: [...(contributes?.attributes ?? [])].sort(),
-    };
+const categories = ["shapes", "commands", "decorators", "attributes"] as const;
     const registered: Record<string, string[]> = {
-      shapes: staged.shapes.map((s) => s.type).sort(),
-      commands: staged.commands.map((c) => c.name).sort(),
-      decorators: staged.decorators.map((d) => d.name).sort(),
-      attributes: staged.attributes.map((a) => a.name).sort(),
+      shapes: staged.shapes.map(s => s.type).sort(),
+      commands: staged.commands.map(c => c.name).sort(),
+      decorators: staged.decorators.map(d => d.name).sort(),
+      attributes: staged.attributes.map(a => a.name).sort(),
     };
-
-    const format = (obj: Record<string, string[]>): string => {
-      const parts: string[] = [];
-      for (const key of ["shapes", "commands", "decorators", "attributes"]) {
-        if (obj[key].length > 0) {
-          parts.push(`${key}:[${obj[key].join(",")}]`);
-        }
-      }
-      return parts.length > 0 ? parts.join(" ") : "none";
+    const format = (entries: Record<string, string[]>): string => {
+      const parts = categories.filter(key => entries[key].length > 0)
+        .map(key => `${key}:[${entries[key].join(",")}]`);
+      return parts.length ? parts.join(" ") : "none";
     };
-
-    const dStr = format(declared);
-    const rStr = format(registered);
-    if (dStr !== rStr) {
-      throw new ManifestMismatchError(pluginName, dStr, rStr);
+    const actual = format(registered);
+    const declared: Record<string, string[]> = {};
+    if (contributes !== undefined && (contributes === null || typeof contributes !== "object" ||
+      Array.isArray(contributes) || Object.keys(contributes).some(key => !categories.includes(key as typeof categories[number])))) {
+      throw new ManifestMismatchError(pluginName, "invalid", actual);
     }
+    for (const category of categories) {
+      const names = contributes?.[category] ?? [];
+      if (!Array.isArray(names) || names.some(name => typeof name !== "string" || !name.trim()) ||
+        new Set(names).size !== names.length) {
+        throw new ManifestMismatchError(pluginName, "invalid", actual);
+      }
+      declared[category] = [...names].sort();
+    }
+    const expected = format(declared);
+    if (expected !== actual) throw new ManifestMismatchError(pluginName, expected, actual);
   }
 }
