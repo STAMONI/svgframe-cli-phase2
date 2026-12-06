@@ -33,6 +33,7 @@ export class SaveCommand implements Command {
     this.writer.write(path, document);
     session.setDocument(document, path);
     return {
+      documentEvent: "save",
       lines: [`saved to ${path} (${document.elementCount()} elements)`],
     };
   }

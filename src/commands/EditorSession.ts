@@ -94,12 +94,7 @@ export class EditorSession {
       if (category === "edit") {
         this.emit("edit", this.currentDocument);
       } else if (category === "document") {
-        const evtType: DocumentEventType =
-          command.name === "save"
-            ? "save"
-            : command.name === "read"
-              ? "read"
-              : "init";
+        const evtType = result.documentEvent ?? "init";
         this.emit(evtType, this.currentDocument);
       }
       return result.lines;

@@ -58,7 +58,7 @@ export interface AttributeHandler {
   ): AttributeApplyResult;
 }
 
-export type DocumentEventType = "init" | "read" | "save" | "edit" | "undo" | "redo";
+export type DocumentEventType = "init" | "read" | "save" | "resize" | "edit" | "undo" | "redo";
 
 export interface DocumentEvent {
   readonly type: DocumentEventType;
