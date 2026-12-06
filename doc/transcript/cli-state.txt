@@ -1,0 +1,19 @@
+# Structural dirty state and directory queries across persistence/history.
+dir
+init 800 600
+create g flow
+create box n 120 100 160 60 "开始" in flow
+create rect r 0 0 10 10
+save saved.svg
+front flow
+tree
+undo
+tree
+set n fill red
+canvas 400 300
+tree
+save
+dir
+read saved.svg
+stats
+tree

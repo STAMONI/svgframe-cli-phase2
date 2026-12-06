@@ -1,0 +1,5 @@
+cli-1: final = no-plugins = empty-config (833 bytes)
+cli-1: code = config (863 bytes)
+cli-box: code = config (1106 bytes)
+cli-commands: code = config (262 bytes)
+cli-state: code = config (1352 bytes)

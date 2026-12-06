@@ -1,0 +1,13 @@
+svg-editor 0.1 — type 'help' for commands
+
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  input.svg
+canvas 400x300 created
+(total 0, containers 0)
+rect#r1 created
+circle#c1 created
+rect: 1  circle: 1  (total 2, containers 0)
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  input.svg
