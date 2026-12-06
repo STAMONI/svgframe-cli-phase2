@@ -85,6 +85,7 @@ export class SvgReader {
     };
     const document = new SvgDocument(width, height);
     try {
+      this.validateCompositeIds(root);
       for (const child of root.children) {
         this.importElement(child, document, null, context);
       }
@@ -97,6 +98,25 @@ export class SvgReader {
       warnings: context.warnings,
       elementCount: document.elementCount(),
     };
+  }
+
+  /** Plugin-marked documents cannot repair IDs without breaking component identities. */
+  private validateCompositeIds(root: XmlElement): void {
+    const elements = [root];
+    const ids = new Set<string>();
+    let pluginMarked = false;
+    let duplicate = false;
+    for (let index = 0; index < elements.length; index += 1) {
+      const element = elements[index];
+      if (element.getAttribute("data-kind") !== undefined) pluginMarked = true;
+      const id = element.getAttribute("id")?.trim();
+      if (id) {
+        if (ids.has(id)) duplicate = true;
+        ids.add(id);
+      }
+      elements.push(...element.children);
+    }
+    if (pluginMarked && duplicate) throw new CliError("duplicate SVG id in composite document");
   }
 
   private importElement(
