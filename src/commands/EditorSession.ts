@@ -114,7 +114,7 @@ export class EditorSession {
   public undo(): readonly string[] {
     this.document;
     const entry = this.historyManager.undo();
-    this.currentDocument = entry.before;
+    this.currentDocument = entry.before.snapshot();
     this.emit("undo", this.currentDocument);
     return entry.undoLines.length > 0 ? entry.undoLines : ["undo completed"];
   }
@@ -123,7 +123,7 @@ export class EditorSession {
   public redo(): readonly string[] {
     this.document;
     const entry = this.historyManager.redo();
-    this.currentDocument = entry.after;
+    this.currentDocument = entry.after.snapshot();
     this.emit("redo", this.currentDocument);
     return entry.redoLines.length > 0 ? entry.redoLines : ["redo completed"];
   }
