@@ -1,75 +1,56 @@
-# SVG Editor (Lab1 Phase 1, CLI)
+# SVG Editor — Phase 2 CLI
 
-TypeScript / OOP / Command-pattern implementation of the phase 1 SVG editor CLI.
-
-- 完整架构方案、过程记录、一致性自查、质量保证手段：**[doc/README.md](doc/README.md)**
-- 需求依据：Lab1 Phase 1：SVG 编辑器（CLI）附件
-
-## Quick start
+TypeScript / OOP / Command 模式 SVG 编辑器，在 Phase 1 上提供四个插件扩展点。
+默认启用 `box`、`stats`、`dir`、`(box)` 标签与 `modified-star`；可完全禁用本阶段可选插件。
 
 ```bash
-npm install
-npm run cli            # interactive REPL, prompt "svg> "
-npm run verify         # build + layering check + all automated tests (95 tests)
+npm ci
+npm run verify
+npm run cli
+node dist/src/index.js --config plugins.config.json
+node dist/src/index.js --no-plugins
 ```
 
-Requires Node.js >= 20 (no runtime dependencies; tests use the built-in `node:test`).
+Node.js >= 20，无运行时第三方依赖。`verify` 执行编译、分层检查、119 项测试和真实 CLI 会话比较；
+会话检查需要 Git、tar 和完整的 `final` 标签历史。
 
-## Try it
+- [Phase 2 扩展点清单、适配器、双装配、架构图与 ADR](doc/PHASE2_DESIGN.md)
+- [Phase 1 原始设计及过程记录](doc/README.md)
+- [Git 历史生成的度量报告](docs/metrics/report.md)
+- [输入会话、预期输出及逐字节验证结果](doc/transcript)
+
+## 示例
+
+默认代码装配或 `--config plugins.config.json` 均可运行：
 
 ```text
-svg> init 800 600
-canvas 800x600 created
-svg> create g flowchart
-g#flowchart created
-svg> create rect start 120 100 160 60 #4a90d9 in flowchart
-rect#start created in g#flowchart
-svg> tree
-svg (800x600)
-└── g#flowchart
-    └── rect#start          x=120 y=100 w=160 h=60 fill=#4a90d9
-svg> save demo.svg
-saved to demo.svg (2 elements)
+dir
+init 800 600
+create g flowchart
+create box n1 120 100 160 60 "开始" in flowchart
+set n1 fill #f5a623
+set n1 label "处理数据 v2"
+stats
+tree
+save demo.svg
 ```
 
-Scripts in `examples/` can be replayed with
-`node dist/src/index.js examples/flowchart.txt`; the generated SVG opens directly in a browser
-(drag it into Chrome/Edge/Firefox, or use the VS Code "SVG Preview" extension).
+`box` 的两个必要部件为 `n1-rect`、`n1-label`。`fill`、`label` 各自可整体 undo/redo。
+`*` 表示与保存基线不同，保存后消失，撤销回保存状态也消失；画布尺寸、换组及重排同样参与比较。
+`dir` 始终查看进程工作目录，read/save 不改变它。
 
-## Commands
+## 命令
 
-| group | commands |
-|---|---|
-| document | `init [w] [h]` · `read <file.svg>` · `save [file.svg]` · `canvas [w] [h]` |
-| edit | `create <type> <id> [params…] [in <containerId>]` · `delete <id>` · `move <id> <dx> <dy>` · `scale <id> <factor>` · `set <id> <attr> <value>` · `group <newGid> <id1> <id2>…` · `ungroup <gid>` · `addto <gid> <id>` · `front <id>` · `back <id>` |
-| display | `tree [id]` · `show <id>` · `help` |
-| history | `undo` · `redo` |
+| 类别 | 命令 |
+| --- | --- |
+| 文档 | `init [w] [h]`、`read <file.svg>`、`save [file.svg]`、`canvas [w] [h]` |
+| 编辑 | `create`、`delete`、`move`、`scale`、`set`、`group`、`ungroup`、`addto`、`front`、`back` |
+| 查询 | `tree [id]`、`show <id>`、`help`；可选插件 `stats`、`dir` |
+| 历史 | `undo`、`redo` |
 
-Types: `rect` · `circle` · `ellipse` · `line` · `text` · `g` (`create box` is reserved for the
-plugin phase and reports `unknown shape type`). Attributes settable with `set`:
-`fill`, `stroke`, `stroke-width` plus the geometry attributes of each type.
-All errors start with `error:`; a failed command never changes the document.
+基础图形为 rect/circle/ellipse/line/text/g，box 由插件提供。完整参数见 `help`。
+禁用插件时，原有命令与六种图形继续工作，基础会话逐字节对照真实 `final` 标签。
+脚本可通过 `node dist/src/index.js doc/transcript/cli-box.txt` 回放；输入只含命令和注释。
 
-## Useful notes
-
-- `npm run cli` builds first (`precli`), so a fresh clone only needs `npm install`.
-- Pipe or redirect commands for scripted runs: `node dist/src/index.js scripts.txt`
-  (blank lines and `#` comments are ignored).
-- Windows PowerShell 5.1 displays non-ASCII output incorrectly when it reads piped UTF-8.
-  For demos run `chcp 65001` first (interactive TTY output is fine).
-- Tests run in-process via `scripts/run-tests.mjs`, so they work on Node >= 20 without
-  version specific `node --test` flags and without spawning child processes.
-
-## Layout
-
-```
-src/errors   CliError
-src/model    Shape hierarchy, Container/Group, Canvas, SvgDocument, ShapeFactory
-src/io       XML parser, SVG reader/writer, file system abstraction
-src/history  snapshot based undo/redo (Memento)
-src/commands Command interface, registry, parser, session, concrete commands
-src/cli      REPL and composition root
-test/        node:test suites (95 tests across 11 files)
-examples/    replayable command scripts + sample SVG files
-scripts/     layering check + in-process test runner
-```
+本分支聚焦 CLI 第二部分，基于已有 Phase 2 实现修复边界问题；没有改动原有 `final`、`p2` 标签。
+`npm run metrics -- final HEAD` 统计当前提交；需要按原标签复核时可运行 `npm run metrics -- final p2`。

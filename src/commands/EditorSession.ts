@@ -94,12 +94,7 @@ export class EditorSession {
       if (category === "edit") {
         this.emit("edit", this.currentDocument);
       } else if (category === "document") {
-        const evtType: DocumentEventType =
-          command.name === "save"
-            ? "save"
-            : command.name === "read"
-              ? "read"
-              : "init";
+        const evtType = result.documentEvent ?? "init";
         this.emit(evtType, this.currentDocument);
       }
       return result.lines;
@@ -114,7 +109,7 @@ export class EditorSession {
   public undo(): readonly string[] {
     this.document;
     const entry = this.historyManager.undo();
-    this.currentDocument = entry.before;
+    this.currentDocument = entry.before.snapshot();
     this.emit("undo", this.currentDocument);
     return entry.undoLines.length > 0 ? entry.undoLines : ["undo completed"];
   }
@@ -123,7 +118,7 @@ export class EditorSession {
   public redo(): readonly string[] {
     this.document;
     const entry = this.historyManager.redo();
-    this.currentDocument = entry.after;
+    this.currentDocument = entry.after.snapshot();
     this.emit("redo", this.currentDocument);
     return entry.redoLines.length > 0 ? entry.redoLines : ["redo completed"];
   }

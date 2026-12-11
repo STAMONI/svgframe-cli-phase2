@@ -1,0 +1,45 @@
+svg-editor 0.1 — type 'help' for commands
+
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  input.svg
+canvas 800x600 created
+g#flow created
+box#n created in g#flow
+rect#r created
+saved to saved.svg (5 elements)
+g#flow moved to front
+svg (800x600) *
+├── rect#r                x=0 y=0 w=10 h=10 *
+└── g#flow *
+    └── g#n (box)
+        ├── rect#n-rect   x=120 y=100 w=160 h=60
+        └── text#n-label  (140,135) "开始"
+g#flow z-order restored
+svg (800x600)
+├── g#flow
+│   └── g#n (box)
+│       ├── rect#n-rect   x=120 y=100 w=160 h=60
+│       └── text#n-label  (140,135) "开始"
+└── rect#r                x=0 y=0 w=10 h=10
+box#n updated: fill=red
+canvas resized to 400x300
+svg (400x300) *
+├── g#flow
+│   └── g#n (box)
+│       ├── rect#n-rect   x=120 y=100 w=160 h=60 fill=red *
+│       └── text#n-label  (140,135) "开始"
+└── rect#r                x=0 y=0 w=10 h=10
+saved to saved.svg (5 elements)
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  input.svg
+[FILE]  saved.svg
+read saved.svg (5 elements)
+rect: 2  text: 1  (total 3, containers 2)
+svg (400x300)
+├── g#flow
+│   └── g#n (box)
+│       ├── rect#n-rect   x=120 y=100 w=160 h=60 fill=red
+│       └── text#n-label  (140,135) "开始"
+└── rect#r                x=0 y=0 w=10 h=10

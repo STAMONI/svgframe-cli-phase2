@@ -34,18 +34,24 @@ function isValidConfig(obj: unknown): obj is PluginConfigFile {
   return true;
 }
 
-function readPackageManifest(dir: string): PluginContributes | undefined {
-  const pkgPath = path.join(dir, "package.json");
-  if (!fs.existsSync(pkgPath)) return undefined;
-  try {
-    const raw = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as Record<string, unknown>;
-    if (raw && typeof raw.contributes === "object" && raw.contributes !== null) {
-      return raw.contributes as PluginContributes;
+interface PackageManifest {
+  readonly name?: string;
+  readonly contributes?: PluginContributes;
+}
+
+function readPackageManifest(startDir: string): PackageManifest | undefined {
+  let dir = startDir;
+  for (;;) {
+    const pkgPath = path.join(dir, "package.json");
+    if (fs.existsSync(pkgPath)) {
+      const raw: unknown = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("invalid plugin package.json");
+      return raw as PackageManifest;
     }
-  } catch {
-    // Fall back to plugin object's contributes
+    const parent = path.dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
   }
-  return undefined;
 }
 
 function resolveModuleTarget(
@@ -115,12 +121,14 @@ export function loadPluginsFromConfig(
     }
 
     let loaded: Record<string, unknown>;
+    let metadata: PackageManifest | undefined;
     try {
+      metadata = packageDir ? readPackageManifest(packageDir) : undefined;
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       loaded = require(resolvedPath) as Record<string, unknown>;
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      errorWriter(`error: plugin failed to activate: ${entry.module} (${reason})`);
+      errorWriter(`error: plugin failed to activate: ${metadata?.name ?? entry.module} (${reason})`);
       continue;
     }
 
@@ -130,7 +138,7 @@ export function loadPluginsFromConfig(
       continue;
     }
 
-    const manifest = packageDir ? readPackageManifest(packageDir) : undefined;
+    const manifest = metadata === undefined ? undefined : metadata.contributes ?? {};
     host.loadPlugin(plugin, entry.options, manifest);
   }
 }

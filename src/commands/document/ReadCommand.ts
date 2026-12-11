@@ -31,6 +31,6 @@ export class ReadCommand implements Command {
     session.setDocument(result.document, path);
     const lines: string[] = result.warnings.map((warning) => `warning: ${warning}`);
     lines.push(`read ${path} (${result.elementCount} elements)`);
-    return { lines };
+    return { lines, documentEvent: "read" };
   }
 }

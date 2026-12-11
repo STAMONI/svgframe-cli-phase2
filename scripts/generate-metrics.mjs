@@ -1,107 +1,52 @@
-import { execSync } from "node:child_process";
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import ts from 'typescript';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = path.join(repoRoot, "docs", "metrics");
-fs.mkdirSync(outDir, { recursive: true });
-
-function classify(filePath) {
-  const norm = filePath.replace(/\\/g, "/");
-  if (
-    norm.startsWith("src/host/") ||
-    norm === "src/index.ts" ||
-    norm === "src/cli/EditorApplication.ts"
-  ) {
-    return "host";
-  }
-  if (norm.startsWith("plugins/") || norm.startsWith("src/builtins/")) {
-    return "plugins";
-  }
-  if (norm.startsWith("src/")) {
-    return "core";
-  }
-  return null;
+const repoRoot=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const [baselineRef='final',currentRef='HEAD']=process.argv.slice(2);
+const git=(...args)=>execFileSync('git',args,{cwd:repoRoot,encoding:'utf8',maxBuffer:20*1024*1024});
+function classify(file){
+  if(file.startsWith('src/host/')||file==='src/index.ts'||file==='src/cli/EditorApplication.ts')return 'host';
+  if(file.startsWith('plugins/')||file.startsWith('src/builtins/'))return 'plugins';
+  return file.startsWith('src/')?'core':null;
 }
-
-function estimateComplexity(content) {
-  const tokens = content.match(/\b(if|else\s+if|for|while|case|catch|\?|&&|\|\|)\b/g);
-  return 1 + (tokens ? tokens.length : 0);
+function analyze(ref){
+  const sha=git('rev-parse','--verify',`${ref}^{commit}`).trim();
+  const paths=git('ls-tree','-r','--name-only',sha).split(/\r?\n/).filter(f=>f.endsWith('.ts')&&!f.endsWith('.d.ts')&&classify(f)).sort();
+  const summary=Object.fromEntries(['core','host','plugins'].map(c=>[c,{files:0,loc:0,complexity:0}]));
+  const files=paths.map(file=>{
+    const content=git('show',`${sha}:${file}`),category=classify(file);
+    let functions=0,decisions=0;
+    const visit=node=>{
+      if(ts.isFunctionLike(node)&&node.body)functions++;
+      if([ts.SyntaxKind.IfStatement,ts.SyntaxKind.ForStatement,ts.SyntaxKind.ForInStatement,ts.SyntaxKind.ForOfStatement,ts.SyntaxKind.WhileStatement,ts.SyntaxKind.DoStatement,ts.SyntaxKind.CaseClause,ts.SyntaxKind.CatchClause,ts.SyntaxKind.ConditionalExpression].includes(node.kind))decisions++;
+      if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind))decisions++;
+      ts.forEachChild(node,visit);
+    };
+    visit(ts.createSourceFile(file,content,ts.ScriptTarget.Latest,true));
+    const loc=content.split(/\r?\n/).filter(line=>line.trim()).length,complexity=functions+decisions;
+    const responsibility=(content.match(/\/\*\*([\s\S]*?)\*\//)?.[1]??file.split('/').at(-1).replace('.ts','')).replace(/\*/g,'').replace(/\s+/g,' ').trim();
+    summary[category].files++;summary[category].loc+=loc;summary[category].complexity+=complexity;
+    return {file,category,responsibility,loc,functions,decisions,complexity};
+  });
+  return {ref,sha,summary,files};
 }
-
-function analyzeRef(ref) {
-  const list = execSync(`git ls-tree -r --name-only ${ref}`, {
-    cwd: repoRoot,
-    encoding: "utf8",
-  })
-    .split(/\r?\n/)
-    .filter((f) => f.endsWith(".ts") && classify(f) !== null)
-    .sort();
-
-  const summary = {
-    core: { files: 0, loc: 0, complexity: 0 },
-    host: { files: 0, loc: 0, complexity: 0 },
-    plugins: { files: 0, loc: 0, complexity: 0 },
-  };
-  const rows = [];
-
-  for (const rel of list) {
-    const cat = classify(rel);
-    const content = execSync(`git show ${ref}:${rel}`, {
-      cwd: repoRoot,
-      encoding: "utf8",
-    });
-    const loc = content.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
-    const cc = estimateComplexity(content);
-    summary[cat].files += 1;
-    summary[cat].loc += loc;
-    summary[cat].complexity += cc;
-    rows.push({ file: rel, category: cat, loc, complexity: cc });
-  }
-  return { summary, rows };
+const baseline=analyze(baselineRef),current=analyze(currentRef);
+const method='TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三元/&&/||/?? 决策节点个数；不统计注释和字符串中的关键词。LOC 为非空物理行（含注释），不混称纯代码行。只统计 CLI 运行 TypeScript，排除测试、依赖、构建产物与 VSCode 扩展。';
+const delta=(a,b)=>(b-a>=0?'+':'')+(b-a);
+const lines=[`# CLI 重构度量报告：${baseline.ref} → ${current.ref}`,'',`- 基线：\`${baseline.ref}\`（\`${baseline.sha}\`）`,`- 当前：\`${current.ref}\`（\`${current.sha}\`）`,'',method,'',
+  '| 类别 | 文件数 | 非空物理行 | AST 复杂度（增量） |','| --- | ---: | ---: | ---: |'];
+for(const [category,title] of [['core','内核'],['host','装配处'],['plugins','插件']]){
+  const a=baseline.summary[category],b=current.summary[category];
+  lines.push(`| ${title} | ${a.files} → ${b.files} | ${a.loc} → ${b.loc} (${delta(a.loc,b.loc)}) | ${a.complexity} → ${b.complexity} (${delta(a.complexity,b.complexity)}) |`);
 }
-
-const baseline = analyzeRef("final");
-const current = analyzeRef("HEAD");
-const headSha = execSync("git rev-parse --short HEAD", {
-  cwd: repoRoot,
-  encoding: "utf8",
-}).trim();
-
-const delta = (a, b) => {
-  const d = b - a;
-  return d >= 0 ? `+${d}` : `${d}`;
-};
-
-const md = [
-  "# CLI 重构度量报告 (Phase 1 `final` → Phase 2 `p2`)",
-  "",
-  `- 生成脚本: \`scripts/generate-metrics.mjs\``,
-  `- 基线标签: \`final\` → 当前提交: \`${headSha}\``,
-  "",
-  "## 分类汇总与圈复杂度增量（内核 / 装配处 / 插件）",
-  "",
-  "| 类别 | 文件数 (`final` → `p2`) | 非空代码行 LOC (`final` → `p2`) | 估算圈复杂度 (`final` → `p2`, 增量) |",
-  "|---|---:|---:|---:|",
-  `| 内核 (\`src/\`) | ${baseline.summary.core.files} → ${current.summary.core.files} | ${baseline.summary.core.loc} → ${current.summary.core.loc} (${delta(baseline.summary.core.loc, current.summary.core.loc)}) | ${baseline.summary.core.complexity} → ${current.summary.core.complexity} (${delta(baseline.summary.core.complexity, current.summary.core.complexity)}) |`,
-  `| 装配处 (\`src/host/\`, \`EditorApplication.ts\`, \`index.ts\`) | ${baseline.summary.host.files} → ${current.summary.host.files} | ${baseline.summary.host.loc} → ${current.summary.host.loc} (${delta(baseline.summary.host.loc, current.summary.host.loc)}) | ${baseline.summary.host.complexity} → ${current.summary.host.complexity} (${delta(baseline.summary.host.complexity, current.summary.host.complexity)}) |`,
-  `| 插件 (\`src/builtins/\`, \`plugins/\`) | ${baseline.summary.plugins.files} → ${current.summary.plugins.files} | ${baseline.summary.plugins.loc} → ${current.summary.plugins.loc} (${delta(baseline.summary.plugins.loc, current.summary.plugins.loc)}) | ${baseline.summary.plugins.complexity} → ${current.summary.plugins.complexity} (${delta(baseline.summary.plugins.complexity, current.summary.plugins.complexity)}) |`,
-  "",
-  "## 当前文件清单",
-  "",
-  "| 文件 | 类别 | LOC | 圈复杂度 |",
-  "|---|---|---:|---:|",
-  ...current.rows.map(
-    (r) => `| \`${r.file}\` | ${r.category} | ${r.loc} | ${r.complexity} |`,
-  ),
-  "",
-].join("\n");
-
-fs.writeFileSync(path.join(outDir, "report.md"), md, "utf8");
-fs.writeFileSync(
-  path.join(outDir, "metrics.json"),
-  JSON.stringify({ headSha, baseline: baseline.summary, current: current.summary, files: current.rows }, null, 2),
-  "utf8",
-);
-console.log(`Metrics generated at ${path.join(outDir, "report.md")}`);
+lines.push('','## 文件清单与职责','','| 文件 | 类别 | 职责 | 非空行 | AST 复杂度 |','| --- | --- | --- | ---: | ---: |');
+for(const f of current.files)lines.push(`| \`${f.file}\` | ${f.category} | ${f.responsibility.replaceAll('|','/')} | ${f.loc} | ${f.complexity} |`);
+lines.push('','复杂度采用上述明确的 AST 口径，以便重现增量；不声称等同于某一第三方工具的逐函数 McCabe 报告。',
+  '已有 p2 标签保持不动；标题和 SHA 明确反映本次实际比较对象。后续如仅提交报告，运行源码统计不变。','');
+const out=join(repoRoot,'docs/metrics');mkdirSync(out,{recursive:true});
+writeFileSync(join(out,'report.md'),lines.join('\n'));
+writeFileSync(join(out,'metrics.json'),JSON.stringify({method,baseline,current},null,2)+'\n');
+console.log(`Metrics: ${baseline.sha} -> ${current.sha}`);

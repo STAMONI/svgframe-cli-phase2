@@ -35,6 +35,7 @@ export class InitCommand implements Command {
     const document = new SvgDocument(width, height);
     session.setDocument(document, null);
     return {
+      documentEvent: "init",
       lines: [
         `canvas ${formatNumber(width)}x${formatNumber(height)} created`,
       ],

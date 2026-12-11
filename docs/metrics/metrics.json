@@ -1,429 +1,1102 @@
 {
-  "headSha": "2fc26b3",
+  "method": "TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三元/&&/||/?? 决策节点个数；不统计注释和字符串中的关键词。LOC 为非空物理行（含注释），不混称纯代码行。只统计 CLI 运行 TypeScript，排除测试、依赖、构建产物与 VSCode 扩展。",
   "baseline": {
-    "core": {
-      "files": 50,
-      "loc": 3236,
-      "complexity": 317
+    "ref": "final",
+    "sha": "1393a0a7481de663a67d726994c8fd4250e4482d",
+    "summary": {
+      "core": {
+        "files": 50,
+        "loc": 3236,
+        "complexity": 590
+      },
+      "host": {
+        "files": 2,
+        "loc": 120,
+        "complexity": 10
+      },
+      "plugins": {
+        "files": 0,
+        "loc": 0,
+        "complexity": 0
+      }
     },
-    "host": {
-      "files": 2,
-      "loc": 120,
-      "complexity": 8
-    },
-    "plugins": {
-      "files": 0,
-      "loc": 0,
-      "complexity": 0
-    }
+    "files": [
+      {
+        "file": "src/cli/EditorApplication.ts",
+        "category": "host",
+        "responsibility": "Composition root: wires the session, the command registry and the REPL. This is the only place that knows about all concrete commands; tests build the same application with a captured output sink and an in-memory file system.",
+        "loc": 76,
+        "functions": 1,
+        "decisions": 0,
+        "complexity": 1
+      },
+      {
+        "file": "src/cli/Repl.ts",
+        "category": "core",
+        "responsibility": "Terminal front end. The REPL only parses lines, dispatches to the registry and prints the lines returned by the session. All domain behaviour stays in the command layer. Works both interactively (prompt `svg> `) and with piped input / script files, which makes scripted demos and automated tests possible without a TTY.",
+        "loc": 84,
+        "functions": 6,
+        "decisions": 8,
+        "complexity": 14
+      },
+      {
+        "file": "src/commands/Command.ts",
+        "category": "core",
+        "responsibility": "How a command affects the document / history: - `document`: replaces or re-baselines the document (init / read / save / canvas) - `edit`: mutates the document, therefore one undo unit - `query`: read only, never enters the undo stack - `history`: undo / redo themselves",
+        "loc": 42,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/commands/CommandLineParser.ts",
+        "category": "core",
+        "responsibility": "One parsed input line.",
+        "loc": 74,
+        "functions": 2,
+        "decisions": 17,
+        "complexity": 19
+      },
+      {
+        "file": "src/commands/CommandRegistry.ts",
+        "category": "core",
+        "responsibility": "Dispatcher: maps a command word to its Command instance. This is one of the two allowed \"dispatch by name\" points in the system (the other one is ShapeFactory). It is a pure lookup table, not a behaviour switch: concrete commands stay independent of each other.",
+        "loc": 34,
+        "functions": 4,
+        "decisions": 3,
+        "complexity": 7
+      },
+      {
+        "file": "src/commands/EditorSession.ts",
+        "category": "core",
+        "responsibility": "Invoker of the Command pattern and owner of the current document. Responsibilities: - holds the single current document (and the path it was read from / saved to); - runs a command inside a transactional envelope: any thrown error restores the state observed before the call, so a failed command changes nothing; - records exactly one history unit per successful edit command; - locks undo/redo after document level commands (init / read / save / canvas). Commands themselves never manage snapshots or history.",
+        "loc": 107,
+        "functions": 10,
+        "decisions": 13,
+        "complexity": 23
+      },
+      {
+        "file": "src/commands/document/CanvasCommand.ts",
+        "category": "core",
+        "responsibility": "`canvas [w] [h]` — shows the canvas size, or resizes the canvas. The classification depends on the arguments: a query (no arguments) must not touch the history, while a resize is a document level command that disables undo/redo until the next edit.",
+        "loc": 42,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/document/InitCommand.ts",
+        "category": "core",
+        "responsibility": "Default canvas size of `init` without arguments.",
+        "loc": 40,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/document/ReadCommand.ts",
+        "category": "core",
+        "responsibility": "`read <file.svg>` — loads an SVG file as the current document. Missing ids are auto assigned by the reader; each case is reported as a `warning:` line before the summary. A document level command, so undo/redo is disabled until the next edit.",
+        "loc": 33,
+        "functions": 3,
+        "decisions": 1,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/document/SaveCommand.ts",
+        "category": "core",
+        "responsibility": "`save [file.svg]` — writes the current document as SVG. Without an argument the file last read from / saved to is used. Saving is a document level command: undo/redo is disabled until the next edit.",
+        "loc": 36,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/edit/AddToCommand.ts",
+        "category": "core",
+        "responsibility": "`addto <gid> <id>` — moves an existing shape into a container as its last child. Rejects cycles (moving a container into its own descendant).",
+        "loc": 36,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/BackCommand.ts",
+        "category": "core",
+        "responsibility": "`back <id>` — moves a shape to the bottom of its sibling z-order.",
+        "loc": 31,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/CreateCommand.ts",
+        "category": "core",
+        "responsibility": "Parsed form of the optional trailing `in <containerId>` clause.",
+        "loc": 65,
+        "functions": 3,
+        "decisions": 5,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/edit/DeleteCommand.ts",
+        "category": "core",
+        "responsibility": "`delete <id>` — removes a shape; deleting a container removes the whole subtree. One undo unit restores the complete subtree.",
+        "loc": 35,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/FrontCommand.ts",
+        "category": "core",
+        "responsibility": "`front <id>` — moves a shape to the top of its sibling z-order.",
+        "loc": 31,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/GroupCommand.ts",
+        "category": "core",
+        "responsibility": "`group <newGid> <id1> <id2>…` — creates a container and moves the given shapes into it (removing them from their former parents, preserving the order given on the command line). The new container is inserted where the first grouped shape used to be. Grouping a container together with one of its own descendants is rejected.",
+        "loc": 75,
+        "functions": 4,
+        "decisions": 10,
+        "complexity": 14
+      },
+      {
+        "file": "src/commands/edit/MoveCommand.ts",
+        "category": "core",
+        "responsibility": "`move <id> <dx> <dy>` — incremental translation. Leaf shapes report the resulting anchor point; containers report the delta (they have no single position). The polymorphic `anchor` getter decides which feedback is printed, not a type switch.",
+        "loc": 52,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/ScaleCommand.ts",
+        "category": "core",
+        "responsibility": "`scale <id> <factor>` — multiplies every geometry attribute by `factor`. The factor must be strictly positive. Containers recurse into their descendants through the Composite base class; leaves scale their own fields.",
+        "loc": 37,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/SetCommand.ts",
+        "category": "core",
+        "responsibility": "`set <id> <attr> <value>` — sets one whitelisted attribute. The whitelist lives on the shape itself (`setAttribute` / `attributeValue`), so this command stays type agnostic: `fill`, `stroke`, `stroke-width` and the geometry attributes of the concrete type are accepted, everything else is rejected with `unknown attribute: <attr>`.",
+        "loc": 60,
+        "functions": 2,
+        "decisions": 6,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/edit/UngroupCommand.ts",
+        "category": "core",
+        "responsibility": "`ungroup <gid>` — dissolves a container, promoting its children into the container's parent at the container's former position (z-order preserved). Rejected cases: a leaf (not a container), a top level container (its parent is the canvas root) and plugin composites whose internal structure is owned by the plugin.",
+        "loc": 52,
+        "functions": 1,
+        "decisions": 6,
+        "complexity": 7
+      },
+      {
+        "file": "src/commands/history/RedoCommand.ts",
+        "category": "core",
+        "responsibility": "`redo` — re-applies the last undone edit unit. The redo stack is cleared whenever a new edit command is recorded, so a new edit after an undo makes the old redo branch unavailable.",
+        "loc": 25,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/commands/history/UndoCommand.ts",
+        "category": "core",
+        "responsibility": "`undo` — reverts the last edit unit (snapshot restore, see UndoManager). History category: undo never creates a new history entry, it only moves the current position. Errors: empty stack, or history locked by a document level command (`undo not allowed after io command`).",
+        "loc": 26,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/commands/query/HelpCommand.ts",
+        "category": "core",
+        "responsibility": "`help` — lists every registered command with its syntax and description. The list is generated from the registry, so a new command shows up automatically and the registry stays the single source of truth.",
+        "loc": 55,
+        "functions": 4,
+        "decisions": 4,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/query/ShowCommand.ts",
+        "category": "core",
+        "responsibility": "`show <id>` — attribute details of one shape: a header with the parent id followed by indented attribute groups.",
+        "loc": 35,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/query/TreeCommand.ts",
+        "category": "core",
+        "responsibility": "`tree [id]` — prints the document structure with key geometry inline. Without argument the whole document is shown; with an id only the subtree rooted at that shape. Read only: never enters the undo stack.",
+        "loc": 28,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/commands/query/TreeRenderer.ts",
+        "category": "core",
+        "responsibility": "Renders the document tree for the `tree` command. Format rules (see the assignment): - the root line is `svg (WxH)`, or `type#id` for a subtree; - every shape shows its key geometry inline (`x=… y=… w=… h=…`, `cx=… cy=… r=…`, `(x,y) \"text\"`, `(x1,y1) -> (x2,y2)`); - the attribute column is aligned over the whole tree, containers show only their id; leaf shapes inline geometry and (when set) the fill colour, which matches the documented sample output — stroke details belong to `show`.",
+        "loc": 80,
+        "functions": 7,
+        "decisions": 8,
+        "complexity": 15
+      },
+      {
+        "file": "src/commands/system/ExitCommand.ts",
+        "category": "core",
+        "responsibility": "`exit` — convenience command that leaves the REPL. Not part of the assignment command table; it only makes the CLI usable without closing the terminal. `quit` is registered as an alias.",
+        "loc": 26,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/errors/CliError.ts",
+        "category": "core",
+        "responsibility": "The single error type that carries user facing messages. Every command validates its input and throws `CliError` for recoverable problems. The REPL prints the message with the `error:` prefix, so the message itself never contains that prefix.",
+        "loc": 23,
+        "functions": 2,
+        "decisions": 2,
+        "complexity": 4
+      },
+      {
+        "file": "src/history/UndoManager.ts",
+        "category": "core",
+        "responsibility": "One undo unit: the document before/after an edit plus its feedback lines.",
+        "loc": 67,
+        "functions": 7,
+        "decisions": 5,
+        "complexity": 12
+      },
+      {
+        "file": "src/index.ts",
+        "category": "host",
+        "responsibility": "Entry point of the SVG editor CLI. Usage: - `npm run cli` (or `node dist/src/index.js`): interactive REPL, prompt `svg> `; - `node dist/src/index.js script.txt`: replays the commands of a script file (blank lines and `#` comments are ignored), which is handy for demos.",
+        "loc": 44,
+        "functions": 4,
+        "decisions": 5,
+        "complexity": 9
+      },
+      {
+        "file": "src/io/NodeFileSystem.ts",
+        "category": "core",
+        "responsibility": "Real file system access used by the CLI.",
+        "loc": 11,
+        "functions": 2,
+        "decisions": 0,
+        "complexity": 2
+      },
+      {
+        "file": "src/io/SvgReader.ts",
+        "category": "core",
+        "responsibility": "Result of reading one SVG file.",
+        "loc": 197,
+        "functions": 10,
+        "decisions": 32,
+        "complexity": 42
+      },
+      {
+        "file": "src/io/SvgWriter.ts",
+        "category": "core",
+        "responsibility": "Serializes the document to SVG and writes it through the file system abstraction. Output is plain SVG that a browser renders directly.",
+        "loc": 69,
+        "functions": 7,
+        "decisions": 6,
+        "complexity": 13
+      },
+      {
+        "file": "src/io/TextFileSystem.ts",
+        "category": "core",
+        "responsibility": "Abstraction over the file system so the IO layer can be tested without touching the disk and so another storage backend could be plugged in later.",
+        "loc": 10,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/io/XmlElement.ts",
+        "category": "core",
+        "responsibility": "Minimal XML element used by the SVG reader. The parser is intentionally small (no external dependency): it keeps the element name, its attributes, child elements and the character data of the element itself (needed for `<text>` content).",
+        "loc": 38,
+        "functions": 8,
+        "decisions": 0,
+        "complexity": 8
+      },
+      {
+        "file": "src/io/XmlParser.ts",
+        "category": "core",
+        "responsibility": "Small, dependency free XML parser sufficient for SVG documents. Supported: XML declaration, comments, DOCTYPE (including internal subsets), CDATA, quoted and unquoted attribute values, predefined and numeric entities. Namespace prefixes are kept verbatim; the SVG reader compares local names.",
+        "loc": 213,
+        "functions": 6,
+        "decisions": 59,
+        "complexity": 65
+      },
+      {
+        "file": "src/model/AttributeLookup.ts",
+        "category": "core",
+        "responsibility": "Read-only lookup of SVG attributes, decoupled from the XML implementation.",
+        "loc": 26,
+        "functions": 2,
+        "decisions": 2,
+        "complexity": 4
+      },
+      {
+        "file": "src/model/Canvas.ts",
+        "category": "core",
+        "responsibility": "Document root: the `<svg>` element and its direct children. The canvas has an id (`svg`) but it is not addressable by commands; it is never part of id lookups, so users cannot move or delete the root.",
+        "loc": 52,
+        "functions": 10,
+        "decisions": 2,
+        "complexity": 12
+      },
+      {
+        "file": "src/model/Circle.ts",
+        "category": "core",
+        "responsibility": "SVG `<circle>`: center plus radius.",
+        "loc": 92,
+        "functions": 19,
+        "decisions": 0,
+        "complexity": 19
+      },
+      {
+        "file": "src/model/Container.ts",
+        "category": "core",
+        "responsibility": "Composite node: a shape that owns children. `move` / `scale` are recursively delegated to the children, so a container behaves exactly like a leaf from the point of view of the command layer. Child order is the z-order and is preserved by every operation.",
+        "loc": 127,
+        "functions": 17,
+        "decisions": 15,
+        "complexity": 32
+      },
+      {
+        "file": "src/model/Ellipse.ts",
+        "category": "core",
+        "responsibility": "SVG `<ellipse>`: center plus two radii.",
+        "loc": 107,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/Group.ts",
+        "category": "core",
+        "responsibility": "SVG `<g>`: the built-in group container.",
+        "loc": 25,
+        "functions": 5,
+        "decisions": 0,
+        "complexity": 5
+      },
+      {
+        "file": "src/model/LeafShape.ts",
+        "category": "core",
+        "responsibility": "Base class of shapes without children. `move` / `scale` are template methods: they delegate to the geometry specific hooks so that every leaf only implements its own attribute math.",
+        "loc": 20,
+        "functions": 3,
+        "decisions": 1,
+        "complexity": 4
+      },
+      {
+        "file": "src/model/Line.ts",
+        "category": "core",
+        "responsibility": "SVG `<line>`: two end points.",
+        "loc": 106,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/NumberCodec.ts",
+        "category": "core",
+        "responsibility": "Maximum number of decimals kept when rendering numbers.",
+        "loc": 44,
+        "functions": 3,
+        "decisions": 5,
+        "complexity": 8
+      },
+      {
+        "file": "src/model/Point.ts",
+        "category": "core",
+        "responsibility": "A 2D point in SVG user units (origin top-left, x right, y down).",
+        "loc": 5,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/model/Rect.ts",
+        "category": "core",
+        "responsibility": "SVG `<rect>`: top-left corner plus size.",
+        "loc": 113,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/Shape.ts",
+        "category": "core",
+        "responsibility": "One serialized SVG attribute as a raw (unescaped) name/value pair.",
+        "loc": 233,
+        "functions": 17,
+        "decisions": 24,
+        "complexity": 41
+      },
+      {
+        "file": "src/model/ShapeFactory.ts",
+        "category": "core",
+        "responsibility": "The single shape factory of the system (one of the two allowed \"dispatch by name\" points, next to CommandRegistry). It has two creation entry points for the same set of built-in types: - `createFromTokens`: CLI tokens (`create <type> <id> [params…]`), validating the positional parameter schema before a shape object exists; - `createFromSvgElement`: attributes of an imported SVG element, delegating to the polymorphic `createFromSvg` factory of each model class. Both directions live in one class on purpose: the assignment allows exactly two name based dispatch points, and import/export must not introduce a third one. It is deliberately flagged as a future refactoring point: the plugin phase will replace the switch with a ShapeProvider registry so new shape types can be added without touching the kernel.",
+        "loc": 168,
+        "functions": 17,
+        "decisions": 12,
+        "complexity": 29
+      },
+      {
+        "file": "src/model/ShapeType.ts",
+        "category": "core",
+        "responsibility": "The six shape types built into the kernel of this phase. `box` (the composite plugin type of the next phase) is intentionally absent: `create box` has to fail with `unknown shape type` in this phase.",
+        "loc": 17,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/model/SvgDocument.ts",
+        "category": "core",
+        "responsibility": "Aggregate root of the editor: owns the canvas and all shapes. Every tree mutation goes through this class, which keeps the global id uniqueness invariant (ids are unique and case sensitive across the whole document). Commands therefore never manipulate parent links directly.",
+        "loc": 108,
+        "functions": 14,
+        "decisions": 13,
+        "complexity": 27
+      },
+      {
+        "file": "src/model/TextShape.ts",
+        "category": "core",
+        "responsibility": "SVG `<text>`: anchor point plus character data. The content is child text, not an attribute, so it is serialized through `contentText()` and edited through the `text` pseudo attribute, which is part of the `set` whitelist of this type.",
+        "loc": 124,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      }
+    ]
   },
   "current": {
-    "core": {
-      "files": 53,
-      "loc": 3423,
-      "complexity": 340
-    },
-    "host": {
-      "files": 5,
-      "loc": 492,
-      "complexity": 57
-    },
-    "plugins": {
-      "files": 7,
-      "loc": 521,
-      "complexity": 39
-    }
-  },
-  "files": [
-    {
-      "file": "plugins/cmd-dir/directory-reader.ts",
-      "category": "plugins",
-      "loc": 12,
-      "complexity": 1
-    },
-    {
-      "file": "plugins/cmd-dir/index.ts",
-      "category": "plugins",
-      "loc": 64,
-      "complexity": 9
-    },
-    {
-      "file": "plugins/cmd-dir/node-fs-adapter.ts",
-      "category": "plugins",
-      "loc": 22,
-      "complexity": 1
-    },
-    {
-      "file": "plugins/cmd-stats/index.ts",
-      "category": "plugins",
-      "loc": 55,
-      "complexity": 7
-    },
-    {
-      "file": "plugins/shape-box/index.ts",
-      "category": "plugins",
-      "loc": 136,
-      "complexity": 8
-    },
-    {
-      "file": "plugins/tree-star/index.ts",
-      "category": "plugins",
-      "loc": 91,
-      "complexity": 8
-    },
-    {
-      "file": "src/builtins/BuiltinShapeProviders.ts",
-      "category": "plugins",
-      "loc": 141,
-      "complexity": 5
-    },
-    {
-      "file": "src/cli/EditorApplication.ts",
-      "category": "host",
-      "loc": 91,
-      "complexity": 1
-    },
-    {
-      "file": "src/cli/Repl.ts",
-      "category": "core",
-      "loc": 84,
-      "complexity": 10
-    },
-    {
-      "file": "src/commands/Command.ts",
-      "category": "core",
-      "loc": 42,
-      "complexity": 2
-    },
-    {
-      "file": "src/commands/CommandLineParser.ts",
-      "category": "core",
-      "loc": 74,
-      "complexity": 14
-    },
-    {
-      "file": "src/commands/CommandRegistry.ts",
-      "category": "core",
-      "loc": 37,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/EditorSession.ts",
-      "category": "core",
-      "loc": 138,
-      "complexity": 10
-    },
-    {
-      "file": "src/commands/document/CanvasCommand.ts",
-      "category": "core",
-      "loc": 42,
-      "complexity": 5
-    },
-    {
-      "file": "src/commands/document/InitCommand.ts",
-      "category": "core",
-      "loc": 40,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/document/ReadCommand.ts",
-      "category": "core",
-      "loc": 33,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/document/SaveCommand.ts",
-      "category": "core",
-      "loc": 36,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/AddToCommand.ts",
-      "category": "core",
-      "loc": 36,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/BackCommand.ts",
-      "category": "core",
-      "loc": 31,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/CreateCommand.ts",
-      "category": "core",
-      "loc": 65,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/DeleteCommand.ts",
-      "category": "core",
-      "loc": 35,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/edit/FrontCommand.ts",
-      "category": "core",
-      "loc": 31,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/GroupCommand.ts",
-      "category": "core",
-      "loc": 75,
-      "complexity": 11
-    },
-    {
-      "file": "src/commands/edit/MoveCommand.ts",
-      "category": "core",
-      "loc": 52,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/ScaleCommand.ts",
-      "category": "core",
-      "loc": 37,
-      "complexity": 4
-    },
-    {
-      "file": "src/commands/edit/SetCommand.ts",
-      "category": "core",
-      "loc": 71,
-      "complexity": 7
-    },
-    {
-      "file": "src/commands/edit/UngroupCommand.ts",
-      "category": "core",
-      "loc": 52,
-      "complexity": 7
-    },
-    {
-      "file": "src/commands/history/RedoCommand.ts",
-      "category": "core",
-      "loc": 25,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/history/UndoCommand.ts",
-      "category": "core",
-      "loc": 26,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/query/HelpCommand.ts",
-      "category": "core",
-      "loc": 55,
-      "complexity": 6
-    },
-    {
-      "file": "src/commands/query/ShowCommand.ts",
-      "category": "core",
-      "loc": 35,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/query/TreeCommand.ts",
-      "category": "core",
-      "loc": 34,
-      "complexity": 3
-    },
-    {
-      "file": "src/commands/query/TreeRenderer.ts",
-      "category": "core",
-      "loc": 86,
-      "complexity": 8
-    },
-    {
-      "file": "src/commands/system/ExitCommand.ts",
-      "category": "core",
-      "loc": 26,
-      "complexity": 3
-    },
-    {
-      "file": "src/errors/CliError.ts",
-      "category": "core",
-      "loc": 23,
-      "complexity": 4
-    },
-    {
-      "file": "src/history/UndoManager.ts",
-      "category": "core",
-      "loc": 67,
-      "complexity": 6
-    },
-    {
-      "file": "src/host/CodeAssembly.ts",
-      "category": "host",
-      "loc": 15,
-      "complexity": 1
-    },
-    {
-      "file": "src/host/ConfigPluginLoader.ts",
-      "category": "host",
-      "loc": 123,
-      "complexity": 20
-    },
-    {
-      "file": "src/host/PluginHost.ts",
-      "category": "host",
-      "loc": 189,
-      "complexity": 22
-    },
-    {
-      "file": "src/index.ts",
-      "category": "host",
-      "loc": 74,
-      "complexity": 13
-    },
-    {
-      "file": "src/io/NodeFileSystem.ts",
-      "category": "core",
-      "loc": 11,
-      "complexity": 1
-    },
-    {
-      "file": "src/io/SvgReader.ts",
-      "category": "core",
-      "loc": 202,
-      "complexity": 24
-    },
-    {
-      "file": "src/io/SvgWriter.ts",
-      "category": "core",
-      "loc": 69,
-      "complexity": 6
-    },
-    {
-      "file": "src/io/TextFileSystem.ts",
-      "category": "core",
-      "loc": 10,
-      "complexity": 1
-    },
-    {
-      "file": "src/io/XmlElement.ts",
-      "category": "core",
-      "loc": 38,
-      "complexity": 2
-    },
-    {
-      "file": "src/io/XmlParser.ts",
-      "category": "core",
-      "loc": 213,
-      "complexity": 48
-    },
-    {
-      "file": "src/model/AttributeLookup.ts",
-      "category": "core",
-      "loc": 26,
-      "complexity": 3
-    },
-    {
-      "file": "src/model/Canvas.ts",
-      "category": "core",
-      "loc": 52,
-      "complexity": 2
-    },
-    {
-      "file": "src/model/Circle.ts",
-      "category": "core",
-      "loc": 92,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/Container.ts",
-      "category": "core",
-      "loc": 139,
-      "complexity": 16
-    },
-    {
-      "file": "src/model/Ellipse.ts",
-      "category": "core",
-      "loc": 107,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/Group.ts",
-      "category": "core",
-      "loc": 25,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/LeafShape.ts",
-      "category": "core",
-      "loc": 20,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/Line.ts",
-      "category": "core",
-      "loc": 106,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/NumberCodec.ts",
-      "category": "core",
-      "loc": 44,
-      "complexity": 5
-    },
-    {
-      "file": "src/model/Point.ts",
-      "category": "core",
-      "loc": 5,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/Rect.ts",
-      "category": "core",
-      "loc": 113,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/Shape.ts",
-      "category": "core",
-      "loc": 233,
-      "complexity": 31
-    },
-    {
-      "file": "src/model/ShapeFactory.ts",
-      "category": "core",
-      "loc": 86,
-      "complexity": 10
-    },
-    {
-      "file": "src/model/ShapeType.ts",
-      "category": "core",
-      "loc": 17,
-      "complexity": 1
-    },
-    {
-      "file": "src/model/SvgDocument.ts",
-      "category": "core",
-      "loc": 125,
-      "complexity": 16
-    },
-    {
-      "file": "src/model/TextShape.ts",
-      "category": "core",
-      "loc": 124,
-      "complexity": 3
-    },
-    {
-      "file": "src/plugin/AttributeHandlerRegistry.ts",
-      "category": "core",
-      "loc": 54,
-      "complexity": 7
-    },
-    {
-      "file": "src/plugin/TreeDecoratorRegistry.ts",
-      "category": "core",
-      "loc": 46,
-      "complexity": 8
-    },
-    {
-      "file": "src/plugin/extensions.ts",
-      "category": "core",
-      "loc": 78,
-      "complexity": 2
-    }
-  ]
+    "ref": "HEAD",
+    "sha": "f3c65a217b813b6e7b682e1d9323dfcb4e79a471",
+    "summary": {
+      "core": {
+        "files": 53,
+        "loc": 3442,
+        "complexity": 635
+      },
+      "host": {
+        "files": 5,
+        "loc": 538,
+        "complexity": 156
+      },
+      "plugins": {
+        "files": 7,
+        "loc": 530,
+        "complexity": 118
+      }
+    },
+    "files": [
+      {
+        "file": "plugins/cmd-dir/directory-reader.ts",
+        "category": "plugins",
+        "responsibility": "Target interface in the Adapter Pattern.",
+        "loc": 12,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "plugins/cmd-dir/index.ts",
+        "category": "plugins",
+        "responsibility": "Client in the Adapter Pattern: depends only on `DirectoryReader`.",
+        "loc": 64,
+        "functions": 7,
+        "decisions": 9,
+        "complexity": 16
+      },
+      {
+        "file": "plugins/cmd-dir/node-fs-adapter.ts",
+        "category": "plugins",
+        "responsibility": "Adapter in the Adapter Pattern: adapts Node's `fs.readdirSync` to `DirectoryReader`.",
+        "loc": 22,
+        "functions": 6,
+        "decisions": 3,
+        "complexity": 9
+      },
+      {
+        "file": "plugins/cmd-stats/index.ts",
+        "category": "plugins",
+        "responsibility": "index",
+        "loc": 55,
+        "functions": 3,
+        "decisions": 8,
+        "complexity": 11
+      },
+      {
+        "file": "plugins/shape-box/index.ts",
+        "category": "plugins",
+        "responsibility": "index",
+        "loc": 136,
+        "functions": 15,
+        "decisions": 14,
+        "complexity": 29
+      },
+      {
+        "file": "plugins/tree-star/index.ts",
+        "category": "plugins",
+        "responsibility": "TreeDecorator that appends `` to modified shapes and dirty root. All state is encapsulated inside instance fields (no module-level state).",
+        "loc": 100,
+        "functions": 14,
+        "decisions": 19,
+        "complexity": 33
+      },
+      {
+        "file": "src/builtins/BuiltinShapeProviders.ts",
+        "category": "plugins",
+        "responsibility": "BuiltinShapeProviders",
+        "loc": 141,
+        "functions": 15,
+        "decisions": 5,
+        "complexity": 20
+      },
+      {
+        "file": "src/cli/EditorApplication.ts",
+        "category": "host",
+        "responsibility": "Composition root: wires the session, the four extension registries, the plugin host, and the REPL.",
+        "loc": 91,
+        "functions": 1,
+        "decisions": 0,
+        "complexity": 1
+      },
+      {
+        "file": "src/cli/Repl.ts",
+        "category": "core",
+        "responsibility": "Terminal front end. The REPL only parses lines, dispatches to the registry and prints the lines returned by the session. All domain behaviour stays in the command layer. Works both interactively (prompt `svg> `) and with piped input / script files, which makes scripted demos and automated tests possible without a TTY.",
+        "loc": 84,
+        "functions": 6,
+        "decisions": 8,
+        "complexity": 14
+      },
+      {
+        "file": "src/commands/Command.ts",
+        "category": "core",
+        "responsibility": "How a command affects the document / history: - `document`: replaces or re-baselines the document (init / read / save / canvas) - `edit`: mutates the document, therefore one undo unit - `query`: read only, never enters the undo stack - `history`: undo / redo themselves",
+        "loc": 44,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/commands/CommandLineParser.ts",
+        "category": "core",
+        "responsibility": "One parsed input line.",
+        "loc": 74,
+        "functions": 2,
+        "decisions": 17,
+        "complexity": 19
+      },
+      {
+        "file": "src/commands/CommandRegistry.ts",
+        "category": "core",
+        "responsibility": "Dispatcher: maps a command word to its Command instance. This is one of the two allowed \"dispatch by name\" points in the system (the other one is ShapeFactory). It is a pure lookup table, not a behaviour switch: concrete commands stay independent of each other.",
+        "loc": 37,
+        "functions": 5,
+        "decisions": 3,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/EditorSession.ts",
+        "category": "core",
+        "responsibility": "Invoker of the Command pattern and owner of the current document. Responsibilities: - holds the single current document (and the path it was read from / saved to); - runs a command inside a transactional envelope: any thrown error restores the state observed before the call, so a failed command changes nothing; - records exactly one history unit per successful edit command; - locks undo/redo after document level commands (init / read / save / canvas). Commands themselves never manage snapshots or history.",
+        "loc": 133,
+        "functions": 12,
+        "decisions": 18,
+        "complexity": 30
+      },
+      {
+        "file": "src/commands/document/CanvasCommand.ts",
+        "category": "core",
+        "responsibility": "`canvas [w] [h]` — shows the canvas size, or resizes the canvas. The classification depends on the arguments: a query (no arguments) must not touch the history, while a resize is a document level command that disables undo/redo until the next edit.",
+        "loc": 43,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/document/InitCommand.ts",
+        "category": "core",
+        "responsibility": "Default canvas size of `init` without arguments.",
+        "loc": 41,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/document/ReadCommand.ts",
+        "category": "core",
+        "responsibility": "`read <file.svg>` — loads an SVG file as the current document. Missing ids are auto assigned by the reader; each case is reported as a `warning:` line before the summary. A document level command, so undo/redo is disabled until the next edit.",
+        "loc": 33,
+        "functions": 3,
+        "decisions": 1,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/document/SaveCommand.ts",
+        "category": "core",
+        "responsibility": "`save [file.svg]` — writes the current document as SVG. Without an argument the file last read from / saved to is used. Saving is a document level command: undo/redo is disabled until the next edit.",
+        "loc": 37,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/edit/AddToCommand.ts",
+        "category": "core",
+        "responsibility": "`addto <gid> <id>` — moves an existing shape into a container as its last child. Rejects cycles (moving a container into its own descendant).",
+        "loc": 36,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/BackCommand.ts",
+        "category": "core",
+        "responsibility": "`back <id>` — moves a shape to the bottom of its sibling z-order.",
+        "loc": 31,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/CreateCommand.ts",
+        "category": "core",
+        "responsibility": "Parsed form of the optional trailing `in <containerId>` clause.",
+        "loc": 65,
+        "functions": 3,
+        "decisions": 5,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/edit/DeleteCommand.ts",
+        "category": "core",
+        "responsibility": "`delete <id>` — removes a shape; deleting a container removes the whole subtree. One undo unit restores the complete subtree.",
+        "loc": 35,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/FrontCommand.ts",
+        "category": "core",
+        "responsibility": "`front <id>` — moves a shape to the top of its sibling z-order.",
+        "loc": 31,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/GroupCommand.ts",
+        "category": "core",
+        "responsibility": "`group <newGid> <id1> <id2>…` — creates a container and moves the given shapes into it (removing them from their former parents, preserving the order given on the command line). The new container is inserted where the first grouped shape used to be. Grouping a container together with one of its own descendants is rejected.",
+        "loc": 75,
+        "functions": 4,
+        "decisions": 10,
+        "complexity": 14
+      },
+      {
+        "file": "src/commands/edit/MoveCommand.ts",
+        "category": "core",
+        "responsibility": "`move <id> <dx> <dy>` — incremental translation. Leaf shapes report the resulting anchor point; containers report the delta (they have no single position). The polymorphic `anchor` getter decides which feedback is printed, not a type switch.",
+        "loc": 52,
+        "functions": 1,
+        "decisions": 3,
+        "complexity": 4
+      },
+      {
+        "file": "src/commands/edit/ScaleCommand.ts",
+        "category": "core",
+        "responsibility": "`scale <id> <factor>` — multiplies every geometry attribute by `factor`. The factor must be strictly positive. Containers recurse into their descendants through the Composite base class; leaves scale their own fields.",
+        "loc": 37,
+        "functions": 1,
+        "decisions": 2,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/edit/SetCommand.ts",
+        "category": "core",
+        "responsibility": "`set <id> <attr> <value>` — sets an attribute via AttributeHandler or the Phase 1 default whitelist.",
+        "loc": 71,
+        "functions": 3,
+        "decisions": 7,
+        "complexity": 10
+      },
+      {
+        "file": "src/commands/edit/UngroupCommand.ts",
+        "category": "core",
+        "responsibility": "`ungroup <gid>` — dissolves a container, promoting its children into the container's parent at the container's former position (z-order preserved). Rejected cases: a leaf (not a container), a top level container (its parent is the canvas root) and plugin composites whose internal structure is owned by the plugin.",
+        "loc": 52,
+        "functions": 1,
+        "decisions": 6,
+        "complexity": 7
+      },
+      {
+        "file": "src/commands/history/RedoCommand.ts",
+        "category": "core",
+        "responsibility": "`redo` — re-applies the last undone edit unit. The redo stack is cleared whenever a new edit command is recorded, so a new edit after an undo makes the old redo branch unavailable.",
+        "loc": 25,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/commands/history/UndoCommand.ts",
+        "category": "core",
+        "responsibility": "`undo` — reverts the last edit unit (snapshot restore, see UndoManager). History category: undo never creates a new history entry, it only moves the current position. Errors: empty stack, or history locked by a document level command (`undo not allowed after io command`).",
+        "loc": 26,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/commands/query/HelpCommand.ts",
+        "category": "core",
+        "responsibility": "`help` — lists every registered command with its syntax and description. The list is generated from the registry, so a new command shows up automatically and the registry stays the single source of truth.",
+        "loc": 55,
+        "functions": 4,
+        "decisions": 4,
+        "complexity": 8
+      },
+      {
+        "file": "src/commands/query/ShowCommand.ts",
+        "category": "core",
+        "responsibility": "`show <id>` — attribute details of one shape: a header with the parent id followed by indented attribute groups.",
+        "loc": 35,
+        "functions": 2,
+        "decisions": 3,
+        "complexity": 5
+      },
+      {
+        "file": "src/commands/query/TreeCommand.ts",
+        "category": "core",
+        "responsibility": "`tree [id]` — prints the document structure with key geometry inline. Without argument the whole document is shown; with an id only the subtree rooted at that shape. Read only: never enters the undo stack.",
+        "loc": 34,
+        "functions": 2,
+        "decisions": 1,
+        "complexity": 3
+      },
+      {
+        "file": "src/commands/query/TreeRenderer.ts",
+        "category": "core",
+        "responsibility": "Renders the document tree for the `tree` command. Supports optional `TreeDecorator` plugins without modifying the renderer.",
+        "loc": 86,
+        "functions": 8,
+        "decisions": 8,
+        "complexity": 16
+      },
+      {
+        "file": "src/commands/system/ExitCommand.ts",
+        "category": "core",
+        "responsibility": "`exit` — convenience command that leaves the REPL. Not part of the assignment command table; it only makes the CLI usable without closing the terminal. `quit` is registered as an alias.",
+        "loc": 26,
+        "functions": 1,
+        "decisions": 1,
+        "complexity": 2
+      },
+      {
+        "file": "src/errors/CliError.ts",
+        "category": "core",
+        "responsibility": "The single error type that carries user facing messages. Every command validates its input and throws `CliError` for recoverable problems. The REPL prints the message with the `error:` prefix, so the message itself never contains that prefix.",
+        "loc": 23,
+        "functions": 2,
+        "decisions": 2,
+        "complexity": 4
+      },
+      {
+        "file": "src/history/UndoManager.ts",
+        "category": "core",
+        "responsibility": "One undo unit: the document before/after an edit plus its feedback lines.",
+        "loc": 67,
+        "functions": 7,
+        "decisions": 5,
+        "complexity": 12
+      },
+      {
+        "file": "src/host/CodeAssembly.ts",
+        "category": "host",
+        "responsibility": "Mode A: Code-based assembly (Composition Root). Wires optional Phase 2 plugins through the exact same PluginHost pipeline.",
+        "loc": 15,
+        "functions": 1,
+        "decisions": 0,
+        "complexity": 1
+      },
+      {
+        "file": "src/host/ConfigPluginLoader.ts",
+        "category": "host",
+        "responsibility": "Mode B: Configuration-driven dynamic plugin loader. Contains zero hardcoded plugin imports, name mappings, or plugin-specific branches.",
+        "loc": 130,
+        "functions": 5,
+        "decisions": 41,
+        "complexity": 46
+      },
+      {
+        "file": "src/host/PluginHost.ts",
+        "category": "host",
+        "responsibility": "Shared registration, manifest validation, duplicate detection, and rollback pipeline used by both Mode A (code assembly) and Mode B (config assembly).",
+        "loc": 220,
+        "functions": 32,
+        "decisions": 55,
+        "complexity": 87
+      },
+      {
+        "file": "src/index.ts",
+        "category": "host",
+        "responsibility": "Entry point of the SVG editor CLI (Phase 2: Plugin-based architecture). Usage: - `node dist/src/index.js`: Mode A (code assembly) - `node dist/src/index.js --config plugins.config.json`: Mode B (config assembly) - `node dist/src/index.js --no-plugins`: Phase 1 built-in baseline only - `node dist/src/index.js [options] script.txt`: replays commands from a script file",
+        "loc": 82,
+        "functions": 6,
+        "decisions": 15,
+        "complexity": 21
+      },
+      {
+        "file": "src/io/NodeFileSystem.ts",
+        "category": "core",
+        "responsibility": "Real file system access used by the CLI.",
+        "loc": 11,
+        "functions": 2,
+        "decisions": 0,
+        "complexity": 2
+      },
+      {
+        "file": "src/io/SvgReader.ts",
+        "category": "core",
+        "responsibility": "Result of reading one SVG file.",
+        "loc": 221,
+        "functions": 11,
+        "decisions": 39,
+        "complexity": 50
+      },
+      {
+        "file": "src/io/SvgWriter.ts",
+        "category": "core",
+        "responsibility": "Serializes the document to SVG and writes it through the file system abstraction. Output is plain SVG that a browser renders directly.",
+        "loc": 69,
+        "functions": 7,
+        "decisions": 6,
+        "complexity": 13
+      },
+      {
+        "file": "src/io/TextFileSystem.ts",
+        "category": "core",
+        "responsibility": "Abstraction over the file system so the IO layer can be tested without touching the disk and so another storage backend could be plugged in later.",
+        "loc": 10,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/io/XmlElement.ts",
+        "category": "core",
+        "responsibility": "Minimal XML element used by the SVG reader. The parser is intentionally small (no external dependency): it keeps the element name, its attributes, child elements and the character data of the element itself (needed for `<text>` content).",
+        "loc": 38,
+        "functions": 8,
+        "decisions": 0,
+        "complexity": 8
+      },
+      {
+        "file": "src/io/XmlParser.ts",
+        "category": "core",
+        "responsibility": "Small, dependency free XML parser sufficient for SVG documents. Supported: XML declaration, comments, DOCTYPE (including internal subsets), CDATA, quoted and unquoted attribute values, predefined and numeric entities. Namespace prefixes are kept verbatim; the SVG reader compares local names.",
+        "loc": 213,
+        "functions": 6,
+        "decisions": 59,
+        "complexity": 65
+      },
+      {
+        "file": "src/model/AttributeLookup.ts",
+        "category": "core",
+        "responsibility": "Read-only lookup of SVG attributes, decoupled from the XML implementation.",
+        "loc": 26,
+        "functions": 2,
+        "decisions": 2,
+        "complexity": 4
+      },
+      {
+        "file": "src/model/Canvas.ts",
+        "category": "core",
+        "responsibility": "Document root: the `<svg>` element and its direct children. The canvas has an id (`svg`) but it is not addressable by commands; it is never part of id lookups, so users cannot move or delete the root.",
+        "loc": 52,
+        "functions": 10,
+        "decisions": 2,
+        "complexity": 12
+      },
+      {
+        "file": "src/model/Circle.ts",
+        "category": "core",
+        "responsibility": "SVG `<circle>`: center plus radius.",
+        "loc": 92,
+        "functions": 19,
+        "decisions": 0,
+        "complexity": 19
+      },
+      {
+        "file": "src/model/Container.ts",
+        "category": "core",
+        "responsibility": "Composite node: a shape that owns children. `move` / `scale` are recursively delegated to the children, so a container behaves exactly like a leaf from the point of view of the command layer. Child order is the z-order and is preserved by every operation.",
+        "loc": 139,
+        "functions": 18,
+        "decisions": 16,
+        "complexity": 34
+      },
+      {
+        "file": "src/model/Ellipse.ts",
+        "category": "core",
+        "responsibility": "SVG `<ellipse>`: center plus two radii.",
+        "loc": 107,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/Group.ts",
+        "category": "core",
+        "responsibility": "SVG `<g>`: the built-in group container.",
+        "loc": 25,
+        "functions": 5,
+        "decisions": 0,
+        "complexity": 5
+      },
+      {
+        "file": "src/model/LeafShape.ts",
+        "category": "core",
+        "responsibility": "Base class of shapes without children. `move` / `scale` are template methods: they delegate to the geometry specific hooks so that every leaf only implements its own attribute math.",
+        "loc": 20,
+        "functions": 3,
+        "decisions": 1,
+        "complexity": 4
+      },
+      {
+        "file": "src/model/Line.ts",
+        "category": "core",
+        "responsibility": "SVG `<line>`: two end points.",
+        "loc": 106,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/NumberCodec.ts",
+        "category": "core",
+        "responsibility": "Maximum number of decimals kept when rendering numbers.",
+        "loc": 44,
+        "functions": 3,
+        "decisions": 5,
+        "complexity": 8
+      },
+      {
+        "file": "src/model/Point.ts",
+        "category": "core",
+        "responsibility": "A 2D point in SVG user units (origin top-left, x right, y down).",
+        "loc": 5,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/model/Rect.ts",
+        "category": "core",
+        "responsibility": "SVG `<rect>`: top-left corner plus size.",
+        "loc": 113,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/model/Shape.ts",
+        "category": "core",
+        "responsibility": "One serialized SVG attribute as a raw (unescaped) name/value pair.",
+        "loc": 233,
+        "functions": 17,
+        "decisions": 24,
+        "complexity": 41
+      },
+      {
+        "file": "src/model/ShapeFactory.ts",
+        "category": "core",
+        "responsibility": "ShapeProvider registry (Phase 2 refactoring of the Phase 1 ShapeFactory). Contains zero hardcoded shape types or switch statements: built-in shapes and plugin shapes alike are registered through `register(provider)`.",
+        "loc": 86,
+        "functions": 8,
+        "decisions": 10,
+        "complexity": 18
+      },
+      {
+        "file": "src/model/ShapeType.ts",
+        "category": "core",
+        "responsibility": "The six shape types built into the kernel of this phase. `box` (the composite plugin type of the next phase) is intentionally absent: `create box` has to fail with `unknown shape type` in this phase.",
+        "loc": 17,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      },
+      {
+        "file": "src/model/SvgDocument.ts",
+        "category": "core",
+        "responsibility": "Aggregate root of the editor: owns the canvas and all shapes. Every tree mutation goes through this class, which keeps the global id uniqueness invariant (ids are unique and case sensitive across the whole document). Commands therefore never manipulate parent links directly.",
+        "loc": 125,
+        "functions": 16,
+        "decisions": 16,
+        "complexity": 32
+      },
+      {
+        "file": "src/model/TextShape.ts",
+        "category": "core",
+        "responsibility": "SVG `<text>`: anchor point plus character data. The content is child text, not an attribute, so it is serialized through `contentText()` and edited through the `text` pseudo attribute, which is part of the `set` whitelist of this type.",
+        "loc": 124,
+        "functions": 22,
+        "decisions": 0,
+        "complexity": 22
+      },
+      {
+        "file": "src/plugin/AttributeHandlerRegistry.ts",
+        "category": "core",
+        "responsibility": "Registry for `AttributeHandler` extensions. Conflict rule (ADR-001): - When multiple handlers match `(shape, attr)`, the highest `priority` wins. - If multiple handlers share the highest priority, execution is rejected with a clear conflict error instead of silently overwriting.",
+        "loc": 54,
+        "functions": 8,
+        "decisions": 5,
+        "complexity": 13
+      },
+      {
+        "file": "src/plugin/TreeDecoratorRegistry.ts",
+        "category": "core",
+        "responsibility": "Registry for `TreeDecorator` extensions. Multiple decorators are concatenated in ascending `order` (default 100).",
+        "loc": 46,
+        "functions": 6,
+        "decisions": 10,
+        "complexity": 16
+      },
+      {
+        "file": "src/plugin/extensions.ts",
+        "category": "core",
+        "responsibility": "Extension Point 1: ShapeProvider Registers a shape type (creation from CLI tokens and import from SVG).",
+        "loc": 78,
+        "functions": 0,
+        "decisions": 0,
+        "complexity": 0
+      }
+    ]
+  }
 }

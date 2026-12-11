@@ -15,6 +15,8 @@ export interface CommandResult {
   readonly lines: readonly string[];
   /** Lines printed when this command is undone (edit commands only). */
   readonly undoLines?: readonly string[];
+  /** Document lifecycle meaning, independent of the command's registered name. */
+  readonly documentEvent?: "init" | "read" | "save" | "resize";
 }
 
 /**

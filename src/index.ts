@@ -26,13 +26,19 @@ export function createApplicationFromArgs(
   const application = new EditorApplication(out, undefined, errorWriter);
   let configPath: string | undefined;
   let noPlugins = false;
+  let invalidConfig = false;
   let scriptPath: string | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--config" && argv[i + 1] !== undefined) {
-      configPath = argv[i + 1];
-      i += 1;
+    if (arg === "--config") {
+      if (argv[i + 1] === undefined || argv[i + 1].startsWith("-")) {
+        invalidConfig = true;
+        errorWriter("error: invalid plugin config");
+      } else {
+        configPath = argv[i + 1];
+        i += 1;
+      }
     } else if (arg === "--no-plugins") {
       noPlugins = true;
     } else if (!arg.startsWith("-")) {
@@ -40,7 +46,9 @@ export function createApplicationFromArgs(
     }
   }
 
-  if (configPath !== undefined) {
+  if (invalidConfig) {
+    // Invalid config syntax keeps only the default built-in capabilities.
+  } else if (configPath !== undefined) {
     loadPluginsFromConfig(configPath, application.pluginHost, errorWriter);
   } else if (!noPlugins) {
     assembleOptionalPluginsByCode(application.pluginHost);

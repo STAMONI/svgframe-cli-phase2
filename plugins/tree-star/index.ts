@@ -14,6 +14,9 @@ function serializeShapeState(shape: Shape): string {
     type: shape.type,
     attrs: shape.attributeEntries(),
     text: shape.contentText(),
+    parent: shape.parent ? [shape.parent.type, shape.parent.id] : null,
+    index: shape.parent?.childIndex(shape),
+    children: shape instanceof Container ? shape.children.map(child => child.id) : [],
   });
 }
 
@@ -42,11 +45,17 @@ export class ModifiedStarDecorator implements TreeDecorator {
   private readonly savedStates = new Map<string, string>();
   private readonly dirtyIds = new Set<string>();
   private rootDirty = false;
+  private savedCanvas = "";
+
+  private canvasState(document: SvgDocument): string {
+    return JSON.stringify([document.width, document.height, document.canvas.children.map(child => child.id)]);
+  }
 
   public handleDocumentEvent(event: DocumentEvent): void {
     if (event.type === "init" || event.type === "read" || event.type === "save") {
       this.captureBaseline(event.document);
     } else if (
+      event.type === "resize" ||
       event.type === "edit" ||
       event.type === "undo" ||
       event.type === "redo"
@@ -57,6 +66,7 @@ export class ModifiedStarDecorator implements TreeDecorator {
 
   public captureBaseline(document: SvgDocument): void {
     this.savedStates.clear();
+    this.savedCanvas = this.canvasState(document);
     for (const [id, shape] of collectShapes(document).entries()) {
       this.savedStates.set(id, serializeShapeState(shape));
     }
@@ -75,7 +85,7 @@ export class ModifiedStarDecorator implements TreeDecorator {
       }
     }
     const removedAny = [...this.savedStates.keys()].some((id) => !current.has(id));
-    this.rootDirty = this.dirtyIds.size > 0 || removedAny;
+    this.rootDirty = this.dirtyIds.size > 0 || removedAny || this.canvasState(document) !== this.savedCanvas;
   }
 
   public decorateRoot(_document: SvgDocument): string | null {

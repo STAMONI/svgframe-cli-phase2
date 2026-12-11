@@ -39,6 +39,7 @@ export class CanvasCommand implements Command {
     const height = parsePositiveNumber(args[1], "height");
     document.setSize(width, height);
     return {
+      documentEvent: "resize",
       lines: [`canvas resized to ${formatNumber(width)}x${formatNumber(height)}`],
     };
   }
