@@ -493,7 +493,7 @@
   },
   "current": {
     "ref": "HEAD",
-    "sha": "f3c65a217b813b6e7b682e1d9323dfcb4e79a471",
+    "sha": "75203e88da2f0537d7392fb4ee11d11adbcc3323",
     "summary": {
       "core": {
         "files": 53,
@@ -502,8 +502,8 @@
       },
       "host": {
         "files": 5,
-        "loc": 538,
-        "complexity": 156
+        "loc": 571,
+        "complexity": 171
       },
       "plugins": {
         "files": 7,
@@ -849,19 +849,19 @@
         "file": "src/host/ConfigPluginLoader.ts",
         "category": "host",
         "responsibility": "Mode B: Configuration-driven dynamic plugin loader. Contains zero hardcoded plugin imports, name mappings, or plugin-specific branches.",
-        "loc": 130,
-        "functions": 5,
-        "decisions": 41,
-        "complexity": 46
+        "loc": 153,
+        "functions": 7,
+        "decisions": 48,
+        "complexity": 55
       },
       {
         "file": "src/host/PluginHost.ts",
         "category": "host",
         "responsibility": "Shared registration, manifest validation, duplicate detection, and rollback pipeline used by both Mode A (code assembly) and Mode B (config assembly).",
-        "loc": 220,
+        "loc": 230,
         "functions": 32,
-        "decisions": 55,
-        "complexity": 87
+        "decisions": 61,
+        "complexity": 93
       },
       {
         "file": "src/index.ts",

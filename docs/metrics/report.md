@@ -1,14 +1,14 @@
 # CLI 重构度量报告：final → HEAD
 
 - 基线：`final`（`1393a0a7481de663a67d726994c8fd4250e4482d`）
-- 当前：`HEAD`（`f3c65a217b813b6e7b682e1d9323dfcb4e79a471`）
+- 当前：`HEAD`（`75203e88da2f0537d7392fb4ee11d11adbcc3323`）
 
 TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三元/&&/||/?? 决策节点个数；不统计注释和字符串中的关键词。LOC 为非空物理行（含注释），不混称纯代码行。只统计 CLI 运行 TypeScript，排除测试、依赖、构建产物与 VSCode 扩展。
 
 | 类别 | 文件数 | 非空物理行 | AST 复杂度（增量） |
 | --- | ---: | ---: | ---: |
 | 内核 | 50 → 53 | 3236 → 3442 (+206) | 590 → 635 (+45) |
-| 装配处 | 2 → 5 | 120 → 538 (+418) | 10 → 156 (+146) |
+| 装配处 | 2 → 5 | 120 → 571 (+451) | 10 → 171 (+161) |
 | 插件 | 0 → 7 | 0 → 530 (+530) | 0 → 118 (+118) |
 
 ## 文件清单与职责
@@ -52,8 +52,8 @@ TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三�
 | `src/errors/CliError.ts` | core | The single error type that carries user facing messages. Every command validates its input and throws `CliError` for recoverable problems. The REPL prints the message with the `error:` prefix, so the message itself never contains that prefix. | 23 | 4 |
 | `src/history/UndoManager.ts` | core | One undo unit: the document before/after an edit plus its feedback lines. | 67 | 12 |
 | `src/host/CodeAssembly.ts` | host | Mode A: Code-based assembly (Composition Root). Wires optional Phase 2 plugins through the exact same PluginHost pipeline. | 15 | 1 |
-| `src/host/ConfigPluginLoader.ts` | host | Mode B: Configuration-driven dynamic plugin loader. Contains zero hardcoded plugin imports, name mappings, or plugin-specific branches. | 130 | 46 |
-| `src/host/PluginHost.ts` | host | Shared registration, manifest validation, duplicate detection, and rollback pipeline used by both Mode A (code assembly) and Mode B (config assembly). | 220 | 87 |
+| `src/host/ConfigPluginLoader.ts` | host | Mode B: Configuration-driven dynamic plugin loader. Contains zero hardcoded plugin imports, name mappings, or plugin-specific branches. | 153 | 55 |
+| `src/host/PluginHost.ts` | host | Shared registration, manifest validation, duplicate detection, and rollback pipeline used by both Mode A (code assembly) and Mode B (config assembly). | 230 | 93 |
 | `src/index.ts` | host | Entry point of the SVG editor CLI (Phase 2: Plugin-based architecture). Usage: - `node dist/src/index.js`: Mode A (code assembly) - `node dist/src/index.js --config plugins.config.json`: Mode B (config assembly) - `node dist/src/index.js --no-plugins`: Phase 1 built-in baseline only - `node dist/src/index.js [options] script.txt`: replays commands from a script file | 82 | 21 |
 | `src/io/NodeFileSystem.ts` | core | Real file system access used by the CLI. | 11 | 2 |
 | `src/io/SvgReader.ts` | core | Result of reading one SVG file. | 221 | 50 |
