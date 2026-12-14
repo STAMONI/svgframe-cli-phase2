@@ -39,9 +39,32 @@ interface PackageManifest {
   readonly contributes?: PluginContributes;
 }
 
-function readPackageManifest(startDir: string): PackageManifest | undefined {
-  let dir = startDir;
+function isAncestorOrSelf(candidateAncestor: string, target: string): boolean {
+  const rel = path.relative(
+    path.resolve(candidateAncestor),
+    path.resolve(target),
+  );
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function toDirectory(filePath: string): string {
+  return fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()
+    ? filePath
+    : path.dirname(filePath);
+}
+
+function readPackageManifest(
+  startDir: string,
+  configDir: string,
+): PackageManifest | undefined {
+  let dir = path.resolve(startDir);
   for (;;) {
+    if (
+      isAncestorOrSelf(dir, configDir) ||
+      path.basename(dir) === "node_modules"
+    ) {
+      return undefined;
+    }
     const pkgPath = path.join(dir, "package.json");
     if (fs.existsSync(pkgPath)) {
       const raw: unknown = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
@@ -60,19 +83,21 @@ function resolveModuleTarget(
 ): { resolvedPath: string; packageDir: string | null } {
   if (moduleSpec.startsWith(".") || path.isAbsolute(moduleSpec)) {
     const abs = path.resolve(configDir, moduleSpec);
-    const distCandidate = path.resolve(configDir, "dist", moduleSpec);
-    if (fs.existsSync(distCandidate) || fs.existsSync(`${distCandidate}.js`)) {
+    const distCandidate = path.isAbsolute(moduleSpec)
+      ? abs
+      : path.resolve(configDir, "dist", moduleSpec);
+    if (
+      !path.isAbsolute(moduleSpec) &&
+      (fs.existsSync(distCandidate) || fs.existsSync(`${distCandidate}.js`))
+    ) {
       return {
         resolvedPath: require.resolve(distCandidate),
-        packageDir: fs.existsSync(abs) ? abs : distCandidate,
+        packageDir: toDirectory(fs.existsSync(abs) ? abs : distCandidate),
       };
     }
     return {
       resolvedPath: require.resolve(abs),
-      packageDir:
-        fs.existsSync(abs) && fs.statSync(abs).isDirectory()
-          ? abs
-          : path.dirname(abs),
+      packageDir: toDirectory(abs),
     };
   }
   const resolvedPath = require.resolve(moduleSpec, { paths: [configDir] });
@@ -123,7 +148,7 @@ export function loadPluginsFromConfig(
     let loaded: Record<string, unknown>;
     let metadata: PackageManifest | undefined;
     try {
-      metadata = packageDir ? readPackageManifest(packageDir) : undefined;
+      metadata = packageDir ? readPackageManifest(packageDir, configDir) : undefined;
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       loaded = require(resolvedPath) as Record<string, unknown>;
     } catch (err) {
@@ -139,6 +164,6 @@ export function loadPluginsFromConfig(
     }
 
     const manifest = metadata === undefined ? undefined : metadata.contributes ?? {};
-    host.loadPlugin(plugin, entry.options, manifest);
+    host.loadPlugin(plugin, entry.options, manifest, metadata?.name ?? entry.module);
   }
 }

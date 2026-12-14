@@ -84,3 +84,29 @@ test("module dependency evaluation errors retain the package name and allow late
     assert.equal(app.registry.has("help"),true);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
+test("local single-file plugins inside a host workspace do not inherit the host package.json",()=>{
+  const root=mkdtempSync(join(tmpdir(),"svg-host-workspace-"));
+  try{
+    writeFileSync(join(root,"package.json"),JSON.stringify({name:"host-workspace",private:true}));
+    mkdirSync(join(root,"plugins"),{recursive:true});
+    writeFileSync(join(root,"plugins","single.cjs"),`exports.default={name:'single-plugin',contributes:{commands:['hello']},activate(ctx){ctx.registerCommand({name:'hello',syntax:'hello',description:'hello',category:'query',requiresDocument:false,run(){return {lines:['world']}}})}}`);
+    writeFileSync(join(root,"plugins","broken.cjs"),"throw new Error('eval-boom')");
+    const config=join(root,"plugins.config.json");
+    writeFileSync(config,JSON.stringify({plugins:[{module:"./plugins/single.cjs"},{module:"./plugins/broken.cjs"}]}));
+    const {app,errors}=host();
+    loadPluginsFromConfig(config,app.pluginHost,e=>errors.push(e));
+    assert.equal(app.registry.has("hello"),true);
+    assert.equal(errors.length,1);
+    assert.match(errors[0],/^error: plugin failed to activate: \.\/plugins\/broken\.cjs \(eval-boom\)$/);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("plugins with missing or blank name are rejected without printing undefined",()=>{
+  for(const badName of [undefined,"","   "]){
+    const {app,errors}=host();
+    const res=app.pluginHost.loadPlugin({name:badName as unknown as string,contributes:{commands:["leak"]},activate(ctx){ctx.registerCommand(command("leak"));}});
+    assert.equal(res.ok,false);
+    assert.equal(app.registry.has("leak"),false);
+    assert.doesNotMatch(errors[0]??"",/\bundefined\b/);
+    assert.match(errors[0]??"",/^error: plugin failed to activate:/);
+  }
+});

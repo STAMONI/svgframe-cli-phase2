@@ -65,7 +65,18 @@ export class PluginHost {
     plugin: Plugin,
     options?: Record<string, unknown>,
     manifestOverride?: PluginContributes,
+    fallbackName = "<anonymous>",
   ): LoadPluginResult {
+    const pluginName =
+      plugin && typeof plugin.name === "string" && plugin.name.trim()
+        ? plugin.name.trim()
+        : undefined;
+    if (!plugin || typeof plugin.activate !== "function" || pluginName === undefined) {
+      const msg = `error: plugin failed to activate: ${fallbackName} (invalid Plugin: missing name)`;
+      this.errorWriter(msg);
+      return { ok: false, error: msg };
+    }
+
     const staged: StagedRegistrations = {
       shapes: [],
       commands: [],
@@ -169,7 +180,7 @@ export class PluginHost {
         return { ok: false, error: msg };
       }
       const reason = err instanceof Error ? err.message : String(err);
-      const msg = `error: plugin failed to activate: ${plugin.name} (${reason})`;
+      const msg = `error: plugin failed to activate: ${pluginName} (${reason})`;
       this.errorWriter(msg);
       return { ok: false, error: msg };
     }
@@ -177,7 +188,7 @@ export class PluginHost {
     open = false;
     const manifest = manifestOverride ?? plugin.contributes;
     try {
-      this.validateManifest(plugin.name, manifest, staged);
+      this.validateManifest(pluginName, manifest, staged);
     } catch (err) {
       if (err instanceof ManifestMismatchError) {
         const msg = `error: ${err.message}`;

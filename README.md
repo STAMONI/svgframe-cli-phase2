@@ -11,7 +11,7 @@ node dist/src/index.js --config plugins.config.json
 node dist/src/index.js --no-plugins
 ```
 
-Node.js >= 20，无运行时第三方依赖。`verify` 执行编译、分层检查、119 项测试和真实 CLI 会话比较；
+Node.js >= 20，无运行时第三方依赖。`verify` 执行编译、分层检查、121 项测试和真实 CLI 会话比较；
 会话检查需要 Git、tar 和完整的 `final` 标签历史。
 
 - [Phase 2 扩展点清单、适配器、双装配、架构图与 ADR](doc/PHASE2_DESIGN.md)
