@@ -1,7 +1,7 @@
 # CLI 重构度量报告：final → HEAD
 
 - 基线：`final`（`1393a0a7481de663a67d726994c8fd4250e4482d`）
-- 当前：`HEAD`（`75203e88da2f0537d7392fb4ee11d11adbcc3323`）
+- 当前：`HEAD`（`60374342d286a9d412d0e986952c4dec2fa3dd9f`）
 
 TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三元/&&/||/?? 决策节点个数；不统计注释和字符串中的关键词。LOC 为非空物理行（含注释），不混称纯代码行。只统计 CLI 运行 TypeScript，排除测试、依赖、构建产物与 VSCode 扩展。
 
@@ -82,4 +82,4 @@ TypeScript AST：带函数体的函数/方法个数 + if/循环/case/catch/三�
 | `src/plugin/extensions.ts` | core | Extension Point 1: ShapeProvider Registers a shape type (creation from CLI tokens and import from SVG). | 78 | 0 |
 
 复杂度采用上述明确的 AST 口径，以便重现增量；不声称等同于某一第三方工具的逐函数 McCabe 报告。
-已有 p2 标签保持不动；标题和 SHA 明确反映本次实际比较对象。后续如仅提交报告，运行源码统计不变。
+标题和 SHA 明确反映本次实际比较对象；后续如仅提交报告或同步 p2 标签，CLI 运行源码统计不变。
