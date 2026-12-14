@@ -52,5 +52,5 @@ save demo.svg
 禁用插件时，原有命令与六种图形继续工作，基础会话逐字节对照真实 `final` 标签。
 脚本可通过 `node dist/src/index.js doc/transcript/cli-box.txt` 回放；输入只含命令和注释。
 
-本分支聚焦 CLI 第二部分，基于已有 Phase 2 实现修复边界问题；没有改动原有 `final`、`p2` 标签。
-`npm run metrics -- final HEAD` 统计当前提交；需要按原标签复核时可运行 `npm run metrics -- final p2`。
+本仓库聚焦 CLI 第二部分，保留 Phase 1 原始 `final` 标签，并将 `p2` 标签对齐到最新验收提交。
+可通过 `npm run metrics`（或 `npm run metrics -- final p2`）从 Git 历史重现 `final` → `p2` 的完整统计。

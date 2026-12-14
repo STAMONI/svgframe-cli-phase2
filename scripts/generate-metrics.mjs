@@ -45,7 +45,7 @@ for(const [category,title] of [['core','内核'],['host','装配处'],['plugins'
 lines.push('','## 文件清单与职责','','| 文件 | 类别 | 职责 | 非空行 | AST 复杂度 |','| --- | --- | --- | ---: | ---: |');
 for(const f of current.files)lines.push(`| \`${f.file}\` | ${f.category} | ${f.responsibility.replaceAll('|','/')} | ${f.loc} | ${f.complexity} |`);
 lines.push('','复杂度采用上述明确的 AST 口径，以便重现增量；不声称等同于某一第三方工具的逐函数 McCabe 报告。',
-  '已有 p2 标签保持不动；标题和 SHA 明确反映本次实际比较对象。后续如仅提交报告，运行源码统计不变。','');
+  '标题和 SHA 明确反映本次实际比较对象；后续如仅提交报告或同步 p2 标签，CLI 运行源码统计不变。','');
 const out=join(repoRoot,'docs/metrics');mkdirSync(out,{recursive:true});
 writeFileSync(join(out,'report.md'),lines.join('\n'));
 writeFileSync(join(out,'metrics.json'),JSON.stringify({method,baseline,current},null,2)+'\n');
